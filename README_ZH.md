@@ -1,0 +1,175 @@
+# HODL
+
+HODL 是一个可自行部署的个人投资组合管理面板，用于统一查看 Binance、Charles Schwab 和 Firstrade 账户中的资产。首个版本有意采用只读模式：系统会标准化持仓与交易数据，将资产价值换算为用户选择的基础货币，并计算投资组合表现，但不会执行任何交易。
+
+本仓库包含首个可运行的项目基础：完整的应用框架和演示数据仪表盘、标准化的 PostgreSQL 数据结构、基于 Auth.js 的 Google 自动注册与登录、券商与市场数据接口、财务计算服务、CSV 校验、Docker 部署配置和单元测试。
+
+英文文档请参阅 [README.md](./README.md)。
+
+## 已实现内容
+
+- Next.js 16 App Router、React 19、严格模式 TypeScript、Tailwind CSS 4 和 shadcn/ui
+- 响应式投资组合仪表盘，包括汇总指标、历史走势图、资产配置图、持仓、近期交易、连接健康状态和最后同步时间
+- 支持搜索、排序、筛选和分页的持仓表格
+- 登录、仪表盘、持仓、交易、账户、连接、导入和设置页面
+- 覆盖用户、券商连接、投资账户、资产、持仓、交易、投资组合快照、市场价格、汇率、同步任务、导入文件和审计日志的 Prisma 数据模型
+- 统一的 `BrokerAdapter` 接口，包括 Binance 数据标准化适配器、Schwab 客户端框架以及 Firstrade 手动录入和 CSV 数据源
+- 可替换的汇率提供商和市场数据提供商接口
+- 用于加密券商 API Key 和 OAuth Token 的 AES-256-GCM 工具
+- Auth.js Google OAuth 登录、首次登录自动创建用户、用户与 Google 账号关系持久化、Google 邮箱验证、无状态会话、CSRF 防护、Proxy 路由预检查，以及受保护布局中的第二层会话校验
+- 通用 CSV 持仓校验、逐行错误信息、SHA-256 文件指纹和交易指纹
+- 应用与 PostgreSQL 的 Docker Compose 服务配置
+- 覆盖平均成本、已实现与未实现盈亏、总回报、资产配置、货币换算、投资组合聚合、CSV 校验、重复检测、凭证加密和 Binance 响应标准化的单元测试
+
+当前界面有意使用模拟投资组合数据。后续可以在不修改主要界面和计算逻辑的情况下，通过现有数据契约和服务边界接入数据库查询及真实券商适配器。
+
+## 项目架构
+
+```text
+src/
+├── app/                         Next.js 路由、布局和 Auth.js 处理器
+├── components/                  产品界面和项目内维护的 shadcn 组件
+├── lib/                         环境变量、格式化工具和延迟初始化的 Prisma 访问
+└── modules/
+    ├── auth/                    凭证加密与认证服务
+    ├── broker-connections/      统一适配器接口和券商适配器
+    ├── currency/                可替换的汇率提供商
+    ├── imports/                 CSV 解析、校验和重复检测
+    ├── market-prices/           可替换的市场数据提供商
+    ├── portfolio/               聚合、收益计算、类型和模拟数据
+    └── sync/                    可接入任务队列的同步执行器
+prisma/
+├── migrations/                 带版本管理的 PostgreSQL 数据库迁移
+├── schema.prisma               领域数据模型
+└── seed.ts                     演示用户、连接、账户、资产和持仓数据
+```
+
+投资组合模块只处理标准化后的领域对象，不需要了解 Binance、Schwab 或 CSV 文件各自的数据格式。因此，交易 API、未来新增的券商以及新的行情提供商不会把平台特有逻辑带入财务计算或界面组件。
+
+Prisma 和环境变量解析采用延迟初始化。Next.js 在构建过程中可能会加载服务端模块，因此数据库客户端和运行时密钥不会在模块导入时立即初始化。
+
+## 本地开发
+
+环境要求：Node.js 22+、npm，以及 PostgreSQL 15+ 或 Docker。
+
+1. 在 Google Cloud Console 中配置 OAuth 同意屏幕，并为 Web 应用创建
+   **OAuth 客户端 ID**。本地开发需要添加：
+
+   - 已获授权的 JavaScript 来源：`http://localhost:3000`
+   - 已获授权的重定向 URI：`http://localhost:3000/api/auth/callback/google`
+
+2. 复制环境变量示例、生成密钥，并填入 Google OAuth 凭证：
+
+   ```bash
+   cp .env.example .env
+   openssl rand -base64 32  # AUTH_SECRET
+   openssl rand -base64 32  # ENCRYPTION_KEY
+   ```
+
+   ```dotenv
+   AUTH_GOOGLE_ID="你的客户端ID.apps.googleusercontent.com"
+   AUTH_GOOGLE_SECRET="你的客户端密钥"
+   ```
+
+3. 安装依赖并初始化数据库：
+
+   ```bash
+   npm install
+   npm run db:generate
+   npm run db:deploy
+   ```
+
+   `npm run db:seed` 是可选命令，只用于加入开发阶段的投资组合演示数据，
+   用户注册不依赖它。
+
+4. 启动开发服务器：
+
+   ```bash
+   npm run dev
+   ```
+
+打开 `http://localhost:3000`，点击 **Continue with Google**。首次成功登录时，
+HODL 会在 PostgreSQL 中自动创建真实用户；以后使用同一个 Google 账号即可
+登录原账户，不需要再填写注册表单。
+
+## 使用 Docker Compose 部署
+
+创建 `.env` 文件，为 `POSTGRES_PASSWORD`、`AUTH_SECRET` 和
+`ENCRYPTION_KEY` 设置高强度值，并配置有效的 `AUTH_GOOGLE_ID` 和
+`AUTH_GOOGLE_SECRET`。Google 后台的重定向 URI 必须使用你的公网 HTTPS
+域名并以 `/api/auth/callback/google` 结尾，然后运行：
+
+```bash
+docker compose up --build -d
+```
+
+应用会等待 PostgreSQL 就绪，执行仓库中已有的数据库迁移，然后在 3000 端口提供服务。生产环境应在容器前方配置 nginx、Caddy 或其他反向代理，用于处理 TLS、请求大小限制和网络层限流。不要将 PostgreSQL 直接暴露到公网。
+
+如果部署多个应用实例，还需要配置共享的 Next.js 缓存、固定的 `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` 和部署标识。单实例容器不需要这些额外配置。
+
+## 验证命令
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run format:check
+npx prisma validate
+```
+
+## 财务计算假设
+
+- 平均成本采用移动加权平均法，不采用先进先出法（FIFO）或指定批次法。
+- 买入手续费计入成本基础；卖出手续费从卖出所得和已实现收益中扣除。
+- 卖出数量超过当前记录持仓数量时，系统会拒绝计算。
+- 入金和出金属于外部现金流，不计为投资收益。
+- 用户自有账户之间的转账不会产生收益，也不会重置成本基础。后续同步阶段会关联相匹配的转出和转入记录。
+- 质押奖励按收入类交易处理，但不会自动推断特定司法辖区的税务成本基础。
+- 接入真实交易数据后，加密货币之间的兑换应标准化为一笔资产处置和一笔资产购入。
+- 成本基础缺失时保持为 `null`，HODL 不会将其虚构为零。这类持仓仍计入投资组合市值，但不会计入未实现收益合计，并会在界面中明确标识。
+- 数据库金额使用 PostgreSQL 高精度 Decimal 字段。当前模拟界面和纯计算函数使用 JavaScript 数字；接入真实数据时，应在模块边界完成类型转换，并只在展示时进行舍入。
+- 当前资产价值使用所选提供商的最新汇率；历史交易和投资组合快照应使用对应时间点的汇率。
+
+以上计算仅用于投资组合分析，不构成税务建议。
+
+## 安全模型
+
+- 券商凭证在写入数据库前使用随机 96 位 Nonce 和 AES-256-GCM 认证加密。`ENCRYPTION_KEY` 解码后必须正好为 32 字节，并且应与数据库分开备份。
+- 任何密钥都不使用 `NEXT_PUBLIC_` 前缀，因此不会被打包到浏览器代码中。
+- Binance 连接必须使用只读 API Key，且不得开启提现权限。
+- Schwab Access Token 和 Refresh Token 使用相同的加密凭证封装，并且只允许在服务端刷新。
+- Auth.js 提供带签名的 HTTP-only、SameSite Cookie 和请求伪造防护。生产流量必须使用 HTTPS，以确保 Cookie 启用 Secure 属性。
+- 只有 Google 确认邮箱已验证时才允许登录。HODL 会保存 Google 账号关联、邮箱、显示名称和头像，但不会保存 Google Access Token、Refresh Token 或 ID Token，因为本应用不需要访问 Gmail、Drive 或其他 Google 服务。
+- Proxy 只负责快速的乐观式路由预检查。受保护布局以及未来所有数据访问和修改函数都必须独立校验会话及数据所有权。
+- 断开券商连接等破坏性操作必须显示明确的确认对话框。接入真实操作后，还必须记录去除敏感信息的审计事件。
+- 敏感 Route Handler 启用前，必须使用 Zod 校验请求体，并同时配置应用层和反向代理层的限流。
+- 不得记录登录凭证、OAuth 或券商接口的请求体。加密工具和适配器不会提供包含密钥的调试输出。
+
+Google 登录账户的找回和多因素认证由 Google 负责。生产部署时，应把 OAuth 同意屏幕、授权来源和重定向 URI 严格限制在部署方控制的域名内。
+
+## 同步设计
+
+`runBrokerSync()` 是一个与具体任务队列无关的编排边界。它通过标准化适配器加载账户、持仓、交易和余额，并报告可预测的同步进度。生产实现建议遵循以下流程：
+
+1. 创建 `SyncJob`，并取得对应券商连接的独占锁。
+2. 只在适配器调用期间解密凭证。
+3. 在券商限流允许的情况下，并行获取互不依赖的数据。
+4. 使用数据库事务更新标准化记录，并保留数据源时间戳。
+5. 刷新市场价格和汇率，计算投资组合快照，然后将任务标记为成功。
+6. 仅保存经过清理的错误代码和错误信息，不保存可能包含凭证的响应内容。
+
+MVP 可以通过 Cron 驱动的工作进程调用该边界。以后迁移到 Redis、RabbitMQ 或数据库任务队列时，不需要修改适配器或投资组合计算代码。
+
+## 后续开发里程碑
+
+- 将其余模拟投资组合读取替换为按当前用户隔离的数据库查询，并增加正式的数据访问层。
+- 实现 Binance REST 请求签名、分页、充值和交易记录，以及加密资产成本基础计算。
+- 完成 Schwab OAuth 授权、Refresh Token 轮换、账户和持仓标准化，以及交易记录分页。
+- 增加交互式 CSV 预览、字段映射、错误修正 Server Action 和导入文件存储。
+- 持久化同步进度，增加重试、指数退避和锁机制，并调度工作进程。
+- 接入生产级市场数据提供商、历史汇率和每日投资组合快照。
+- 为连接、导入和同步操作增加带审计、限流和 Zod 校验的 Route Handler。
+- 增加浏览器级无障碍测试和端到端测试。
+
+交易功能有意排除在 MVP 之外。将来可以在统一适配器中增加明确的能力标识，并通过独立且需要强确认的交易接口提供交易功能，而无需修改现有的只读投资组合聚合逻辑。

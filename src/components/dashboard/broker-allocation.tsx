@@ -1,0 +1,37 @@
+import type { AllocationSlice } from "@/modules/portfolio/types";
+import { formatCurrency } from "@/lib/format";
+
+export function BrokerAllocation({ data }: { data: AllocationSlice[] }) {
+  const total = data.reduce((sum, item) => sum + item.value, 0);
+  return (
+    <div className="space-y-5">
+      <div className="flex h-2.5 overflow-hidden rounded-full bg-muted">
+        {data.map((item) => (
+          <span
+            key={item.name}
+            style={{
+              width: `${(item.value / total) * 100}%`,
+              background: item.color,
+            }}
+          />
+        ))}
+      </div>
+      <div className="grid gap-3">
+        {data.map((item) => (
+          <div key={item.name} className="flex items-center gap-3">
+            <span
+              className="size-2 rounded-full"
+              style={{ background: item.color }}
+            />
+            <span className="flex-1 text-xs text-muted-foreground">
+              {item.name}
+            </span>
+            <span className="font-mono text-xs tabular-nums">
+              {formatCurrency(item.value)}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

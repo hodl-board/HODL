@@ -1,0 +1,323 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Currency {
+  USD
+  HKD
+  CNY
+  USDT
+}
+
+enum BrokerType {
+  BINANCE
+  SCHWAB
+  FIRSTRADE
+}
+
+enum ConnectionStatus {
+  CONNECTED
+  DISCONNECTED
+  ERROR
+  PENDING
+}
+
+enum AssetType {
+  STOCK
+  ETF
+  CRYPTO
+  CASH
+  BOND
+  OTHER
+}
+
+enum TransactionType {
+  BUY
+  SELL
+  DEPOSIT
+  WITHDRAWAL
+  DIVIDEND
+  INTEREST
+  FEE
+  TRANSFER
+  STAKING_REWARD
+}
+
+enum SyncJobStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum ImportStatus {
+  UPLOADED
+  VALIDATING
+  READY
+  IMPORTED
+  FAILED
+}
+
+model User {
+  id                String              @id @default(cuid())
+  name              String?
+  email             String              @unique
+  emailVerified     DateTime?
+  image             String?
+  passwordHash      String?
+  baseCurrency      Currency            @default(USD)
+  authAccounts      Account[]
+  authSessions      Session[]
+  brokerConnections BrokerConnection[]
+  accounts          InvestmentAccount[]
+  snapshots         PortfolioSnapshot[]
+  importedFiles     ImportedFile[]
+  auditLogs         AuditLog[]
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model BrokerConnection {
+  id                   String              @id @default(cuid())
+  userId               String
+  broker               BrokerType
+  displayName          String
+  status               ConnectionStatus    @default(PENDING)
+  encryptedCredentials String?
+  tokenExpiresAt       DateTime?
+  lastSyncAt           DateTime?
+  lastSuccessfulSyncAt DateTime?
+  lastError            String?
+  user                 User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accounts             InvestmentAccount[]
+  syncJobs             SyncJob[]
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  @@unique([userId, broker, displayName])
+  @@index([userId, status])
+}
+
+model InvestmentAccount {
+  id                 String              @id @default(cuid())
+  userId             String
+  brokerConnectionId String
+  externalId         String?
+  name               String
+  accountType        String
+  currency           Currency            @default(USD)
+  cashBalance        Decimal             @default(0) @db.Decimal(28, 8)
+  isActive           Boolean             @default(true)
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  brokerConnection   BrokerConnection    @relation(fields: [brokerConnectionId], references: [id], onDelete: Cascade)
+  holdings           Holding[]
+  transactions       Transaction[]
+  snapshots          PortfolioSnapshot[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  @@unique([brokerConnectionId, externalId])
+  @@index([userId, isActive])
+}
+
+model Asset {
+  id           String        @id @default(cuid())
+  symbol       String
+  name         String
+  type         AssetType
+  currency     Currency
+  exchange     String?
+  isin         String?
+  holdings     Holding[]
+  transactions Transaction[]
+  prices       MarketPrice[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@unique([symbol, type, currency, exchange])
+  @@index([symbol])
+}
+
+model Holding {
+  id              String            @id @default(cuid())
+  accountId       String
+  assetId         String
+  quantity        Decimal           @db.Decimal(28, 10)
+  averageCost     Decimal?          @db.Decimal(28, 10)
+  marketPrice     Decimal           @db.Decimal(28, 10)
+  marketValue     Decimal           @db.Decimal(28, 8)
+  unrealizedGain  Decimal?          @db.Decimal(28, 8)
+  currency        Currency
+  sourceUpdatedAt DateTime
+  account         InvestmentAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  asset           Asset             @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@unique([accountId, assetId])
+  @@index([assetId])
+}
+
+model Transaction {
+  id          String            @id @default(cuid())
+  accountId   String
+  assetId     String?
+  externalId  String?
+  type        TransactionType
+  quantity    Decimal?          @db.Decimal(28, 10)
+  unitPrice   Decimal?          @db.Decimal(28, 10)
+  grossAmount Decimal           @db.Decimal(28, 8)
+  fee         Decimal           @default(0) @db.Decimal(28, 8)
+  currency    Currency
+  occurredAt  DateTime
+  description String?
+  sourceHash  String?
+  account     InvestmentAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  asset       Asset?            @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@unique([accountId, externalId])
+  @@unique([accountId, sourceHash])
+  @@index([accountId, occurredAt])
+}
+
+model PortfolioSnapshot {
+  id             String             @id @default(cuid())
+  userId         String
+  accountId      String?
+  currency       Currency
+  totalValue     Decimal            @db.Decimal(28, 8)
+  costBasis      Decimal?           @db.Decimal(28, 8)
+  realizedGain   Decimal?           @db.Decimal(28, 8)
+  unrealizedGain Decimal?           @db.Decimal(28, 8)
+  capturedAt     DateTime
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account        InvestmentAccount? @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  createdAt      DateTime           @default(now())
+
+  @@unique([userId, accountId, currency, capturedAt])
+  @@index([userId, capturedAt])
+}
+
+model MarketPrice {
+  id         String   @id @default(cuid())
+  assetId    String
+  price      Decimal  @db.Decimal(28, 10)
+  currency   Currency
+  provider   String
+  capturedAt DateTime
+  asset      Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([assetId, provider, capturedAt])
+  @@index([assetId, capturedAt])
+}
+
+model CurrencyRate {
+  id           String   @id @default(cuid())
+  fromCurrency Currency
+  toCurrency   Currency
+  rate         Decimal  @db.Decimal(28, 12)
+  provider     String
+  capturedAt   DateTime
+  createdAt    DateTime @default(now())
+
+  @@unique([fromCurrency, toCurrency, provider, capturedAt])
+  @@index([fromCurrency, toCurrency, capturedAt])
+}
+
+model SyncJob {
+  id                 String           @id @default(cuid())
+  brokerConnectionId String
+  status             SyncJobStatus    @default(PENDING)
+  progress           Int              @default(0)
+  startedAt          DateTime?
+  completedAt        DateTime?
+  errorCode          String?
+  errorMessage       String?
+  brokerConnection   BrokerConnection @relation(fields: [brokerConnectionId], references: [id], onDelete: Cascade)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([brokerConnectionId, createdAt])
+}
+
+model ImportedFile {
+  id           String       @id @default(cuid())
+  userId       String
+  broker       BrokerType
+  fileName     String
+  contentHash  String
+  storageKey   String?
+  importType   String
+  status       ImportStatus @default(UPLOADED)
+  rowCount     Int          @default(0)
+  validRows    Int          @default(0)
+  invalidRows  Int          @default(0)
+  mapping      Json?
+  errorSummary Json?
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@unique([userId, contentHash, importType])
+  @@index([userId, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipHash     String?
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
