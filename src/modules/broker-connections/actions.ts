@@ -39,6 +39,9 @@ function actionError(error: unknown): string {
   if (error instanceof Error && error.message === "Unauthorized") {
     return "Your session expired. Sign in again.";
   }
+  if (error instanceof z.ZodError) {
+    return "The server credential encryption key is invalid. Generate a Base64-encoded 32-byte ENCRYPTION_KEY and restart HODL.";
+  }
   if (error instanceof BinanceConfigurationError) return error.message;
   return "The Binance request could not be completed.";
 }
