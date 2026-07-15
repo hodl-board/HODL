@@ -24,6 +24,7 @@ export const serverEnvSchema = z.object({
   SCHWAB_API_BASE_URL: z.string().url().default("https://api.schwabapi.com"),
   SCHWAB_CLIENT_ID: z.string().optional(),
   SCHWAB_CLIENT_SECRET: z.string().optional(),
+  SCHWAB_CALLBACK_URL: z.string().url().optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

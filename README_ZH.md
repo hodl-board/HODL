@@ -15,7 +15,7 @@ HODL 是一个可自行部署的个人投资组合管理面板，用于统一查
 - 覆盖用户、券商连接、投资账户、资产、持仓、交易、投资组合快照、市场价格、汇率、同步任务、导入文件和审计日志的 Prisma 数据模型
 - 真实 Binance 现货 HMAC 集成，包括凭证加密、只读权限强制校验、服务器时间同步、余额、USDT 估值、24 小时涨跌、交易分页，以及按 90 天窗口分页获取充值和提现历史
 - 仪表盘、持仓、交易、账户、连接状态和投资组合快照全部按当前登录用户读取数据库；运行时页面不使用演示或模拟资产数据
-- 统一的 `BrokerAdapter` 接口、Schwab 客户端框架以及 Firstrade 手动录入和 CSV 数据源
+- Schwab OAuth 授权码流程、CSRF state 校验、Token 加密存储，以及用于账户同步的统一 `BrokerAdapter` 框架
 - 可替换的汇率提供商和市场数据提供商接口
 - 用于加密券商 API Key 和 OAuth Token 的 AES-256-GCM 工具
 - Auth.js Google OAuth 登录、首次登录自动创建用户、用户与 Google 账号关系持久化、Google 邮箱验证、无状态会话、CSRF 防护、Proxy 路由预检查，以及受保护布局中的第二层会话校验
@@ -110,6 +110,27 @@ HODL 会在 PostgreSQL 中自动创建真实用户；以后使用同一个 Googl
 HTTP 451。此时应把服务器部署到 Binance 支持的地区；HODL 不会把用户密钥
 转发到任何非官方代理。
 
+### 授权 Charles Schwab
+
+1. 在 Schwab Developer Portal 中创建 **Trader API - Individual** 应用，并
+   等待应用状态变为可用。
+2. 注册准确的 HTTPS 回调地址，路径必须以 `/api/schwab/callback` 结尾。
+   发起授权时也必须通过同一个域名访问 HODL。
+3. 在 `.env` 中填写应用配置并重启 HODL：
+
+   ```dotenv
+   SCHWAB_CLIENT_ID="你的App Key"
+   SCHWAB_CLIENT_SECRET="你的App Secret"
+   SCHWAB_CALLBACK_URL="https://你的域名/api/schwab/callback"
+   ```
+
+4. 打开 **Connections**，点击 **Connect Schwab**。登录和账户授权页面完全由
+   Schwab 提供；HODL 只保存加密后的 OAuth Token，不会取得或保存 Schwab
+   用户名和密码。
+
+Schwab OAuth 授权和 Token 持久化已经完成；账户、持仓、余额和交易记录同步是
+下一阶段。
+
 ## 使用 Docker Compose 部署
 
 创建 `.env` 文件，为 `POSTGRES_PASSWORD`、`AUTH_SECRET` 和
@@ -183,7 +204,7 @@ MVP 可以通过 Cron 驱动的工作进程调用该边界。以后迁移到 Red
 
 - 将 Binance 覆盖范围扩展到 Convert、资金账户、Simple Earn、杠杆和合约，并把它们明确建模为不同账户类型。
 - 为 Binance 无法通过交易对必填接口自动发现的“已全部卖出”现货资产增加历史交易对发现或导入流程。
-- 完成 Schwab OAuth 授权、Refresh Token 轮换、账户和持仓标准化，以及交易记录分页。
+- 完成 Schwab Refresh Token 轮换、账户和持仓标准化，以及交易记录分页。
 - 增加交互式 CSV 预览、字段映射、错误修正 Server Action 和导入文件存储。
 - 持久化同步进度，增加重试、指数退避和锁机制，并调度工作进程。
 - 接入生产级市场数据提供商、历史汇率和每日投资组合快照。

@@ -1,9 +1,33 @@
 import { Info } from "lucide-react";
 import { BinanceConnectionCard } from "@/components/connections/binance-connection-card";
-import { getBinanceConnection } from "@/modules/portfolio/data/portfolio-dal";
+import { SchwabConnectionCard } from "@/components/connections/schwab-connection-card";
+import { isSchwabOAuthConfigured } from "@/modules/broker-connections/services/schwab-oauth-config";
+import {
+  getBinanceConnection,
+  getSchwabConnection,
+} from "@/modules/portfolio/data/portfolio-dal";
 
-export default async function ConnectionsPage() {
-  const binance = await getBinanceConnection();
+const schwabNotices: Record<string, string> = {
+  authorized:
+    "Schwab authorization succeeded. Account synchronization is the next step.",
+  configuration:
+    "Add the Schwab Client ID, Client Secret, and exact callback URL, then restart HODL.",
+  denied: "Schwab authorization was cancelled or denied.",
+  invalid_state: "Schwab authorization expired. Start the connection again.",
+  token_error: "Schwab could not exchange the authorization code. Try again.",
+};
+
+export default async function ConnectionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ schwab?: string }>;
+}) {
+  const [binance, schwab, params] = await Promise.all([
+    getBinanceConnection(),
+    getSchwabConnection(),
+    searchParams,
+  ]);
+  const schwabNotice = params.schwab ? schwabNotices[params.schwab] : undefined;
 
   return (
     <div className="space-y-6">
@@ -25,6 +49,11 @@ export default async function ConnectionsPage() {
         </p>
       </div>
       <BinanceConnectionCard connection={binance} />
+      <SchwabConnectionCard
+        configured={isSchwabOAuthConfigured()}
+        connection={schwab}
+        notice={schwabNotice}
+      />
     </div>
   );
 }

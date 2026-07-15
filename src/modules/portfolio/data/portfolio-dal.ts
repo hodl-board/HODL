@@ -278,3 +278,24 @@ export async function getBinanceConnection() {
     ipRestricted: permissions.ipRestricted === true,
   };
 }
+
+export async function getSchwabConnection() {
+  const userId = await requireCurrentUserId();
+  const connection = await getDb().brokerConnection.findFirst({
+    where: { userId, broker: "SCHWAB" },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!connection) return null;
+
+  return {
+    authorized: connection.encryptedCredentials !== null,
+    status: connection.status,
+    lastError: connection.lastError,
+    tokenExpiresAt: connection.tokenExpiresAt
+      ? connection.tokenExpiresAt.toLocaleString("en-US", {
+          dateStyle: "medium",
+          timeStyle: "short",
+        })
+      : "Not available",
+  };
+}

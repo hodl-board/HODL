@@ -13,7 +13,7 @@ This repository contains a runnable application foundation: a database-backed da
 - Prisma models for users, broker connections, investment accounts, assets, holdings, transactions, snapshots, prices, currency rates, sync jobs, imports, and audit logs
 - Real Binance Spot HMAC integration with encrypted credentials, read-only permission enforcement, time synchronization, balances, USDT pricing, 24-hour changes, trade pagination, and 90-day-window deposit/withdrawal history pagination
 - User-scoped data access for dashboard, holdings, transactions, accounts, connection health, and portfolio snapshots; runtime pages do not use seeded or mock portfolio values
-- Shared `BrokerAdapter` contract, a Schwab client scaffold, and a Firstrade manual/CSV source
+- Schwab OAuth authorization-code flow with CSRF state validation and encrypted token persistence, plus a shared `BrokerAdapter` scaffold for account synchronization
 - Replaceable currency-rate and market-data provider contracts
 - AES-256-GCM helpers for broker API keys and OAuth tokens
 - Auth.js Google OAuth with automatic first-login registration, persisted user/account records, stateless sessions, verified-email enforcement, CSRF protection, optimistic route checks in Proxy, and a second session check in the protected layout
@@ -113,6 +113,27 @@ Binance may return HTTP 451 when the HODL server is located in a region where
 the Binance.com API is unavailable. Deploy the server in a Binance-supported
 region; HODL deliberately does not route credentials through unofficial proxies.
 
+### Authorize Charles Schwab
+
+1. Create an application for **Trader API - Individual** in the Schwab Developer
+   Portal and wait until it is ready for use.
+2. Register an exact HTTPS callback URL ending in `/api/schwab/callback`. Open
+   HODL from that same origin when starting authorization.
+3. Add the application values to `.env` and restart HODL:
+
+   ```dotenv
+   SCHWAB_CLIENT_ID="your-app-key"
+   SCHWAB_CLIENT_SECRET="your-app-secret"
+   SCHWAB_CALLBACK_URL="https://your-domain.example/api/schwab/callback"
+   ```
+
+4. Open **Connections** and choose **Connect Schwab**. Schwab handles the login
+   and account-consent screens; HODL stores only encrypted OAuth tokens, never
+   the Schwab username or password.
+
+OAuth authorization and token persistence are implemented. Account, position,
+balance, and transaction synchronization are the next Schwab integration stage.
+
 ## Docker Compose
 
 Create a `.env` with strong values for `POSTGRES_PASSWORD`, `AUTH_SECRET`, and
@@ -186,7 +207,7 @@ A cron-driven worker can call this boundary for the MVP. Moving to Redis, Rabbit
 
 - Extend Binance coverage to Convert, Funding Wallet, Simple Earn, Margin, and Futures as explicitly separated account types.
 - Add an explicit historical-symbol/import workflow for fully exited Spot assets that Binance cannot discover through its symbol-required trade endpoint.
-- Complete Schwab OAuth authorization, refresh rotation, account/position normalization, and transaction pagination.
+- Complete Schwab refresh rotation, account/position normalization, and transaction pagination.
 - Add the interactive CSV preview/mapping/correction Server Actions and imported-file storage.
 - Persist sync progress, add retry/backoff and locking, and schedule the worker process.
 - Add a production market-data provider, historical exchange rates, and daily snapshots.
