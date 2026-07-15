@@ -26,5 +26,7 @@ export async function sendWelcomeEmail({
     subject: "Welcome to HODL",
     react: WelcomeEmail({ name, dashboardUrl }),
     idempotencyKey: `welcome-user-${userId}`,
+    userId,
+    operation: "welcome_email",
   });
 }

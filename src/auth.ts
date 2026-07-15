@@ -73,6 +73,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         "/accounts",
         "/connections",
         "/settings",
+        "/admin",
         "/mfa",
       ].some((path) => request.nextUrl.pathname.startsWith(path));
       return isApplicationRoute ? Boolean(session?.user) : true;

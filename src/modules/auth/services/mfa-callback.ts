@@ -5,6 +5,7 @@ const ALLOWED_MFA_CALLBACKS = [
   "/accounts",
   "/connections",
   "/settings",
+  "/admin",
 ];
 
 export function safeMfaCallback(value: unknown): string {

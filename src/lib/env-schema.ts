@@ -25,6 +25,7 @@ export const serverEnvSchema = z.object({
   AUTH_URL: z.string().url().optional(),
   AUTH_GOOGLE_ID: z.string().min(1).optional(),
   AUTH_GOOGLE_SECRET: z.string().min(1).optional(),
+  ADMIN_EMAILS: optionalEnvValue(z.string().min(3)),
   ENCRYPTION_KEY: encryptionKeySchema,
   BINANCE_API_BASE_URL: z.string().url().default("https://api.binance.com"),
   OKX_API_BASE_URL: z.string().url().default("https://www.okx.com"),

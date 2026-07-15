@@ -66,6 +66,7 @@ export async function syncOkxConnection(
     const client = new OkxApiClient(
       openOkxCredentials(connection.encryptedCredentials),
       getServerEnv().OKX_API_BASE_URL,
+      userId,
     );
     const { permissions } = await validateOkxConnection(client);
     await db.brokerConnection.update({

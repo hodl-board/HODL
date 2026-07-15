@@ -52,6 +52,7 @@ export async function GET(request: NextRequest) {
     const credentials = await exchangeSchwabAuthorizationCode(
       getSchwabOAuthConfig(),
       code,
+      session.user.id,
     );
     const connection = await getDb().brokerConnection.upsert({
       where: {

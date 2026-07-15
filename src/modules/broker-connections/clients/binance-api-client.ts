@@ -1,5 +1,6 @@
 import "server-only";
 
+import { withApiRequestLog } from "@/modules/api-logs/api-request-logger";
 import { signBinanceQuery } from "./binance-signature";
 
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -134,21 +135,31 @@ export class BinanceApiClient {
   constructor(
     private readonly credentials: BinanceCredentials,
     private readonly baseUrl = "https://api.binance.com",
+    private readonly logUserId?: string,
   ) {}
 
   private async publicGet<T>(
     path: string,
     params: Record<string, QueryValue> = {},
   ): Promise<T> {
-    const query = buildQuery(params);
-    const response = await fetch(
-      `${this.baseUrl}${path}${query ? `?${query}` : ""}`,
+    return withApiRequestLog(
       {
-        cache: "no-store",
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        provider: "BINANCE",
+        operation: path,
+        userId: this.logUserId,
+      },
+      async () => {
+        const query = buildQuery(params);
+        const response = await fetch(
+          `${this.baseUrl}${path}${query ? `?${query}` : ""}`,
+          {
+            cache: "no-store",
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+          },
+        );
+        return parseResponse<T>(response);
       },
     );
-    return parseResponse<T>(response);
   }
 
   private async timestamp(): Promise<number> {
@@ -167,21 +178,30 @@ export class BinanceApiClient {
     path: string,
     params: Record<string, QueryValue> = {},
   ): Promise<T> {
-    const query = buildQuery({
-      ...params,
-      recvWindow: RECV_WINDOW_MS,
-      timestamp: await this.timestamp(),
-    });
-    const signature = signBinanceQuery(query, this.credentials.secretKey);
-    const response = await fetch(
-      `${this.baseUrl}${path}?${query}&signature=${signature}`,
+    return withApiRequestLog(
       {
-        cache: "no-store",
-        headers: { "X-MBX-APIKEY": this.credentials.apiKey },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        provider: "BINANCE",
+        operation: path,
+        userId: this.logUserId,
+      },
+      async () => {
+        const query = buildQuery({
+          ...params,
+          recvWindow: RECV_WINDOW_MS,
+          timestamp: await this.timestamp(),
+        });
+        const signature = signBinanceQuery(query, this.credentials.secretKey);
+        const response = await fetch(
+          `${this.baseUrl}${path}?${query}&signature=${signature}`,
+          {
+            cache: "no-store",
+            headers: { "X-MBX-APIKEY": this.credentials.apiKey },
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+          },
+        );
+        return parseResponse<T>(response);
       },
     );
-    return parseResponse<T>(response);
   }
 
   getAccount(): Promise<BinanceAccount> {

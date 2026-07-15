@@ -1,5 +1,6 @@
 import "server-only";
 
+import { withApiRequestLog } from "@/modules/api-logs/api-request-logger";
 import { signOkxRequest } from "./okx-signature";
 
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -133,19 +134,25 @@ export class OkxApiClient {
   constructor(
     private readonly credentials: OkxCredentials,
     private readonly baseUrl = "https://www.okx.com",
+    private readonly logUserId?: string,
   ) {}
 
   private async publicGet<T>(
     path: string,
     params: Record<string, QueryValue> = {},
   ): Promise<T> {
-    const query = buildQuery(params);
-    const requestPath = `${path}${query ? `?${query}` : ""}`;
-    const response = await fetch(`${this.baseUrl}${requestPath}`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-    return parseResponse<T>(response);
+    return withApiRequestLog(
+      { provider: "OKX", operation: path, userId: this.logUserId },
+      async () => {
+        const query = buildQuery(params);
+        const requestPath = `${path}${query ? `?${query}` : ""}`;
+        const response = await fetch(`${this.baseUrl}${requestPath}`, {
+          cache: "no-store",
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+        return parseResponse<T>(response);
+      },
+    );
   }
 
   private async timestamp(): Promise<string> {
@@ -165,26 +172,31 @@ export class OkxApiClient {
     path: string,
     params: Record<string, QueryValue> = {},
   ): Promise<T> {
-    const query = buildQuery(params);
-    const requestPath = `${path}${query ? `?${query}` : ""}`;
-    const timestamp = await this.timestamp();
-    const response = await fetch(`${this.baseUrl}${requestPath}`, {
-      cache: "no-store",
-      headers: {
-        "OK-ACCESS-KEY": this.credentials.apiKey,
-        "OK-ACCESS-SIGN": signOkxRequest(
-          timestamp,
-          "GET",
-          requestPath,
-          "",
-          this.credentials.secretKey,
-        ),
-        "OK-ACCESS-TIMESTAMP": timestamp,
-        "OK-ACCESS-PASSPHRASE": this.credentials.passphrase,
+    return withApiRequestLog(
+      { provider: "OKX", operation: path, userId: this.logUserId },
+      async () => {
+        const query = buildQuery(params);
+        const requestPath = `${path}${query ? `?${query}` : ""}`;
+        const timestamp = await this.timestamp();
+        const response = await fetch(`${this.baseUrl}${requestPath}`, {
+          cache: "no-store",
+          headers: {
+            "OK-ACCESS-KEY": this.credentials.apiKey,
+            "OK-ACCESS-SIGN": signOkxRequest(
+              timestamp,
+              "GET",
+              requestPath,
+              "",
+              this.credentials.secretKey,
+            ),
+            "OK-ACCESS-TIMESTAMP": timestamp,
+            "OK-ACCESS-PASSPHRASE": this.credentials.passphrase,
+          },
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+        return parseResponse<T>(response);
       },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-    return parseResponse<T>(response);
+    );
   }
 
   async getAccountConfig(): Promise<OkxAccountConfig> {

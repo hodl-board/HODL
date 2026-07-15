@@ -34,10 +34,12 @@ export function AppShell({
   children,
   user,
   loginSessionId,
+  isAdmin,
 }: {
   children: React.ReactNode;
   user: ShellUser;
   loginSessionId: string;
+  isAdmin: boolean;
 }) {
   const initials = getInitials(user);
 
@@ -56,7 +58,7 @@ export function AppShell({
             <PortfolioNavBadge />
           </div>
           <div className="mt-6 flex-1">
-            <Navigation />
+            <Navigation isAdmin={isAdmin} />
           </div>
           <Separator className="mb-4" />
           <div className="flex items-center gap-3 px-2">
@@ -96,7 +98,7 @@ export function AppShell({
 
         <div className="lg:pl-64">
           <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border/70 bg-background/80 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
-            <MobileNavigation />
+            <MobileNavigation isAdmin={isAdmin} />
             <div className="relative hidden max-w-sm flex-1 md:block">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input

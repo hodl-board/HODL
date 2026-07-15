@@ -25,6 +25,7 @@ export async function sendEmailSignInLink({
     subject: "Your HODL sign-in link",
     react: EmailSignInLink({ signInUrl }),
     idempotencyKey: `email-sign-in-${tokenDigest}`,
+    operation: "email_sign_in",
   });
 
   if (result.status !== "sent") {

@@ -1,0 +1,198 @@
+import Link from "next/link";
+import { KeyRound, Search, ShieldCheck, UserCheck, Users } from "lucide-react";
+import { AdminPagination } from "@/components/admin/admin-pagination";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { getAdminUsers } from "@/modules/admin/services/admin-data";
+import {
+  parseAdminPage,
+  parseAdminSearch,
+} from "@/modules/admin/services/admin-query";
+
+function formatDate(value: Date): string {
+  return value.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export default async function AdminUsersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; q?: string }>;
+}) {
+  const params = await searchParams;
+  const page = parseAdminPage(params.page);
+  const search = parseAdminSearch(params.q);
+  const data = await getAdminUsers({ page, search });
+  const summary = [
+    { label: "Matching users", value: data.total, icon: Users },
+    { label: "Verified email", value: data.summary.verified, icon: UserCheck },
+    { label: "MFA enabled", value: data.summary.mfaEnabled, icon: KeyRound },
+    { label: "New this week", value: data.summary.recent, icon: ShieldCheck },
+  ];
+
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {summary.map((item) => (
+          <Card key={item.label} className="border-border/70 bg-card/60">
+            <CardContent className="flex items-center justify-between p-4">
+              <div>
+                <p className="text-[11px] text-muted-foreground">
+                  {item.label}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-semibold">
+                  {item.value.toLocaleString()}
+                </p>
+              </div>
+              <span className="grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">
+                <item.icon className="size-4" />
+              </span>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <Card className="overflow-hidden border-border/70 bg-card/60">
+        <CardHeader className="gap-4 border-b border-border/70 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle className="text-base">Users</CardTitle>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Search by name, email address, or user ID.
+            </p>
+          </div>
+          <form className="flex w-full gap-2 sm:w-auto" role="search">
+            <div className="relative min-w-0 flex-1 sm:w-72">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                name="q"
+                defaultValue={search}
+                maxLength={100}
+                aria-label="Search users"
+                placeholder="Email, name, or ID"
+                className="h-9 pl-9"
+              />
+            </div>
+            <Button type="submit" size="sm">
+              Search
+            </Button>
+            {search ? (
+              <Button asChild type="button" size="sm" variant="outline">
+                <Link href="/admin/users">Clear</Link>
+              </Button>
+            ) : null}
+          </form>
+        </CardHeader>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>User</TableHead>
+              <TableHead>Sign-in</TableHead>
+              <TableHead>Security</TableHead>
+              <TableHead>Portfolio</TableHead>
+              <TableHead>Joined</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {data.users.length ? (
+              data.users.map((user) => {
+                const providers = Array.from(
+                  new Set(user.authAccounts.map(({ provider }) => provider)),
+                );
+                return (
+                  <TableRow key={user.id}>
+                    <TableCell>
+                      <div className="max-w-64">
+                        <p className="truncate font-medium">
+                          {user.name || "Unnamed user"}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {user.email}
+                        </p>
+                        <p className="mt-1 truncate font-mono text-[10px] text-muted-foreground/70">
+                          {user.id}
+                        </p>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1">
+                        {providers.length ? (
+                          providers.map((provider) => (
+                            <Badge key={provider} variant="outline">
+                              {provider === "google" ? "Google" : provider}
+                            </Badge>
+                          ))
+                        ) : (
+                          <Badge variant="outline">Email</Badge>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col items-start gap-1">
+                        <Badge
+                          variant="outline"
+                          className={
+                            user.emailVerified
+                              ? "border-emerald-400/20 text-emerald-300"
+                              : "border-amber-400/20 text-amber-300"
+                          }
+                        >
+                          {user.emailVerified ? "Verified" : "Unverified"}
+                        </Badge>
+                        {user.mfaEnabledAt ? (
+                          <span className="text-[10px] text-primary">
+                            MFA enabled
+                          </span>
+                        ) : null}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <p className="font-mono text-xs">
+                        {user._count.accounts} accounts
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {user._count.brokerConnections} connections
+                      </p>
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {formatDate(user.createdAt)}
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            ) : (
+              <TableRow>
+                <TableCell colSpan={5} className="h-32 text-center">
+                  <p className="text-sm font-medium">No users found</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Try a different search term.
+                  </p>
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+        <AdminPagination
+          basePath="/admin/users"
+          page={page}
+          totalPages={data.totalPages}
+          query={{ q: search || undefined }}
+        />
+      </Card>
+    </div>
+  );
+}

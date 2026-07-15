@@ -88,6 +88,7 @@ model User {
   snapshots                 PortfolioSnapshot[]
   importedFiles             ImportedFile[]
   auditLogs                 AuditLog[]
+  apiRequestLogs            ApiRequestLog[]
   createdAt                 DateTime            @default(now())
   updatedAt                 DateTime            @updatedAt
 }
@@ -363,5 +364,26 @@ model AuditLog {
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt  DateTime @default(now())
 
+  @@index([userId, createdAt])
+}
+
+model ApiRequestLog {
+  id           String   @id @default(cuid())
+  userId       String?
+  provider     String
+  operation    String
+  method       String   @default("GET")
+  status       String
+  statusCode   Int?
+  durationMs   Int
+  errorCode    String?
+  errorMessage String?  @db.Text
+  metadata     Json?
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([status, createdAt])
+  @@index([provider, createdAt])
   @@index([userId, createdAt])
 }

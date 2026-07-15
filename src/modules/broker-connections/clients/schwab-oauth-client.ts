@@ -1,6 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
+import { withApiRequestLog } from "@/modules/api-logs/api-request-logger";
 import type { SchwabCredentials } from "@/modules/broker-connections/services/schwab-credentials";
 import type { SchwabOAuthConfig } from "@/modules/broker-connections/services/schwab-oauth-config";
 
@@ -38,67 +39,94 @@ async function requestTokens(
   config: SchwabOAuthConfig,
   values: Record<string, string>,
   existingRefreshToken?: string,
+  userId?: string,
 ): Promise<SchwabCredentials> {
-  const authorization = Buffer.from(
-    `${config.clientId}:${config.clientSecret}`,
-    "utf8",
-  ).toString("base64");
-  const response = await fetch(new URL("/v1/oauth/token", config.apiBaseUrl), {
-    method: "POST",
-    cache: "no-store",
-    headers: {
-      Authorization: `Basic ${authorization}`,
-      "Content-Type": "application/x-www-form-urlencoded",
+  return withApiRequestLog(
+    {
+      provider: "SCHWAB",
+      operation: "/v1/oauth/token",
+      method: "POST",
+      userId,
+      metadata: {
+        grantType:
+          values.grant_type === "refresh_token" ? "refresh_token" : "code",
+      },
     },
-    body: new URLSearchParams(values),
-    signal: AbortSignal.timeout(15_000),
-  });
-  const payload = (await response.json().catch(() => null)) as unknown;
-  if (!response.ok) {
-    const error = payload as {
-      error?: string;
-      error_description?: string;
-    } | null;
-    throw new SchwabOAuthError(
-      error?.error_description || error?.error || "Schwab OAuth failed.",
-      response.status,
-    );
-  }
+    async () => {
+      const authorization = Buffer.from(
+        `${config.clientId}:${config.clientSecret}`,
+        "utf8",
+      ).toString("base64");
+      const response = await fetch(
+        new URL("/v1/oauth/token", config.apiBaseUrl),
+        {
+          method: "POST",
+          cache: "no-store",
+          headers: {
+            Authorization: `Basic ${authorization}`,
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body: new URLSearchParams(values),
+          signal: AbortSignal.timeout(15_000),
+        },
+      );
+      const payload = (await response.json().catch(() => null)) as unknown;
+      if (!response.ok) {
+        const error = payload as {
+          error?: string;
+          error_description?: string;
+        } | null;
+        throw new SchwabOAuthError(
+          error?.error_description || error?.error || "Schwab OAuth failed.",
+          response.status,
+        );
+      }
 
-  const parsed = tokenResponseSchema.safeParse(payload);
-  if (!parsed.success) {
-    throw new SchwabOAuthError("Schwab returned an invalid token response.");
-  }
-  const refreshToken = parsed.data.refresh_token || existingRefreshToken;
-  if (!refreshToken) {
-    throw new SchwabOAuthError("Schwab did not return a refresh token.");
-  }
+      const parsed = tokenResponseSchema.safeParse(payload);
+      if (!parsed.success) {
+        throw new SchwabOAuthError(
+          "Schwab returned an invalid token response.",
+        );
+      }
+      const refreshToken = parsed.data.refresh_token || existingRefreshToken;
+      if (!refreshToken) {
+        throw new SchwabOAuthError("Schwab did not return a refresh token.");
+      }
 
-  const issuedAt = Date.now();
-  return {
-    accessToken: parsed.data.access_token,
-    refreshToken,
-    tokenType: parsed.data.token_type,
-    scope: parsed.data.scope,
-    issuedAt,
-    expiresAt: issuedAt + parsed.data.expires_in * 1000,
-  };
+      const issuedAt = Date.now();
+      return {
+        accessToken: parsed.data.access_token,
+        refreshToken,
+        tokenType: parsed.data.token_type,
+        scope: parsed.data.scope,
+        issuedAt,
+        expiresAt: issuedAt + parsed.data.expires_in * 1000,
+      };
+    },
+  );
 }
 
 export function exchangeSchwabAuthorizationCode(
   config: SchwabOAuthConfig,
   code: string,
+  userId?: string,
 ): Promise<SchwabCredentials> {
-  return requestTokens(config, {
-    grant_type: "authorization_code",
-    code,
-    redirect_uri: config.callbackUrl,
-  });
+  return requestTokens(
+    config,
+    {
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: config.callbackUrl,
+    },
+    undefined,
+    userId,
+  );
 }
 
 export function refreshSchwabCredentials(
   config: SchwabOAuthConfig,
   refreshToken: string,
+  userId?: string,
 ): Promise<SchwabCredentials> {
   return requestTokens(
     config,
@@ -107,5 +135,6 @@ export function refreshSchwabCredentials(
       refresh_token: refreshToken,
     },
     refreshToken,
+    userId,
   );
 }

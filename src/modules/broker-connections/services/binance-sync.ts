@@ -92,6 +92,7 @@ export async function syncBinanceConnection(
     const client = new BinanceApiClient(
       credentials,
       getServerEnv().BINANCE_API_BASE_URL,
+      userId,
     );
     const { permissions } = await validateBinanceConnection(client);
     await db.brokerConnection.update({

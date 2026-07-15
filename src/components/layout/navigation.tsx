@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   Link2,
   Settings,
+  ShieldCheck,
   WalletCards,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -22,13 +23,23 @@ export const navItems = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-export function Navigation({ onNavigate }: { onNavigate?: () => void }) {
+export function Navigation({
+  onNavigate,
+  isAdmin = false,
+}: {
+  onNavigate?: () => void;
+  isAdmin?: boolean;
+}) {
   const pathname = usePathname();
+  const items = isAdmin
+    ? [...navItems, { href: "/admin", label: "Admin", icon: ShieldCheck }]
+    : navItems;
 
   return (
     <nav aria-label="Main navigation" className="space-y-1">
-      {navItems.map((item) => {
-        const active = pathname === item.href;
+      {items.map((item) => {
+        const active =
+          pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (
           <Link
             key={item.href}

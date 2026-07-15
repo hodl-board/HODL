@@ -13,7 +13,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 
-export function MobileNavigation() {
+export function MobileNavigation({ isAdmin }: { isAdmin: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -40,7 +40,7 @@ export function MobileNavigation() {
             <PortfolioNavBadge />
           </div>
           <div className="mt-6">
-            <Navigation onNavigate={() => setOpen(false)} />
+            <Navigation isAdmin={isAdmin} onNavigate={() => setOpen(false)} />
           </div>
         </SheetContent>
       </Sheet>

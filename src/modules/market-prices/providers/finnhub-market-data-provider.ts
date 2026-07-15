@@ -2,6 +2,7 @@ import type {
   MarketDataProvider,
   MarketQuote,
 } from "@/modules/market-prices/providers/market-data-provider";
+import { withApiRequestLog } from "@/modules/api-logs/api-request-logger";
 import type { InvestmentAssetType } from "@/modules/portfolio/types";
 
 interface FinnhubQuoteResponse {
@@ -39,41 +40,52 @@ export class FinnhubMarketDataProvider implements MarketDataProvider {
     if (assetType !== "Stock" && assetType !== "ETF") {
       throw new FinnhubApiError(`Finnhub does not support ${assetType} here.`);
     }
-    const url = new URL(`${this.baseUrl.replace(/\/$/, "")}/quote`);
-    url.searchParams.set("symbol", symbol);
-    const response = await this.fetcher(url, {
-      headers: { "X-Finnhub-Token": this.apiKey },
-      signal: AbortSignal.timeout(10_000),
-      cache: "no-store",
-    });
-    if (!response.ok) {
-      throw new FinnhubApiError(
-        response.status === 429
-          ? "Finnhub rate limit reached."
-          : `Finnhub quote request failed with HTTP ${response.status}.`,
-        response.status,
-      );
-    }
+    return withApiRequestLog(
+      {
+        provider: "FINNHUB",
+        operation: "/quote",
+        metadata: { symbol: symbol.slice(0, 24) },
+      },
+      async () => {
+        const url = new URL(`${this.baseUrl.replace(/\/$/, "")}/quote`);
+        url.searchParams.set("symbol", symbol);
+        const response = await this.fetcher(url, {
+          headers: { "X-Finnhub-Token": this.apiKey },
+          signal: AbortSignal.timeout(10_000),
+          cache: "no-store",
+        });
+        if (!response.ok) {
+          throw new FinnhubApiError(
+            response.status === 429
+              ? "Finnhub rate limit reached."
+              : `Finnhub quote request failed with HTTP ${response.status}.`,
+            response.status,
+          );
+        }
 
-    const data = (await response.json()) as FinnhubQuoteResponse;
-    const price = Number(data.c);
-    if (!Number.isFinite(price) || price <= 0) {
-      throw new FinnhubApiError(
-        `Finnhub returned no current price for ${symbol}.`,
-      );
-    }
-    const timestamp = Number(data.t);
-    return {
-      symbol,
-      assetType,
-      price,
-      dailyChange: Number.isFinite(Number(data.dp)) ? Number(data.dp) / 100 : 0,
-      currency: "USD",
-      capturedAt:
-        Number.isFinite(timestamp) && timestamp > 0
-          ? new Date(timestamp * 1000)
-          : new Date(),
-    };
+        const data = (await response.json()) as FinnhubQuoteResponse;
+        const price = Number(data.c);
+        if (!Number.isFinite(price) || price <= 0) {
+          throw new FinnhubApiError(
+            `Finnhub returned no current price for ${symbol}.`,
+          );
+        }
+        const timestamp = Number(data.t);
+        return {
+          symbol,
+          assetType,
+          price,
+          dailyChange: Number.isFinite(Number(data.dp))
+            ? Number(data.dp) / 100
+            : 0,
+          currency: "USD" as const,
+          capturedAt:
+            Number.isFinite(timestamp) && timestamp > 0
+              ? new Date(timestamp * 1000)
+              : new Date(),
+        };
+      },
+    );
   }
 
   async getQuotes(
