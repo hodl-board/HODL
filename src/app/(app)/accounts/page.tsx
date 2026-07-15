@@ -1,4 +1,5 @@
-import { Building2, CircleDollarSign, MoreHorizontal } from "lucide-react";
+import Link from "next/link";
+import { Building2, CircleDollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -8,32 +9,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/format";
+import { getPortfolioData } from "@/modules/portfolio/data/portfolio-dal";
 
-const accounts = [
-  {
-    name: "Binance Spot",
-    broker: "Binance",
-    type: "Crypto exchange",
-    value: 27348,
-    color: "bg-amber-400",
-  },
-  {
-    name: "Schwab Brokerage",
-    broker: "Schwab",
-    type: "Individual brokerage",
-    value: 32662.22,
-    color: "bg-indigo-400",
-  },
-  {
-    name: "Firstrade Individual",
-    broker: "Firstrade",
-    type: "Imported brokerage",
-    value: 7408,
-    color: "bg-sky-400",
-  },
-];
+export default async function AccountsPage() {
+  const { accounts } = await getPortfolioData();
 
-export default function AccountsPage() {
   return (
     <div className="space-y-6">
       <div>
@@ -50,10 +30,6 @@ export default function AccountsPage() {
                 <span className="grid size-10 place-items-center rounded-xl bg-muted">
                   <Building2 className="size-4" />
                 </span>
-                <Button variant="ghost" size="icon" className="size-8">
-                  <MoreHorizontal className="size-4" />
-                  <span className="sr-only">Account actions</span>
-                </Button>
               </div>
               <CardTitle>{account.name}</CardTitle>
               <CardDescription>
@@ -62,10 +38,10 @@ export default function AccountsPage() {
             </CardHeader>
             <CardContent>
               <p className="font-mono text-2xl font-semibold tabular-nums">
-                {formatCurrency(account.value)}
+                {formatCurrency(account.value, account.currency)}
               </p>
               <div className="mt-5 flex items-center gap-2 text-xs text-muted-foreground">
-                <span className={`size-1.5 rounded-full ${account.color}`} />
+                <span className="size-1.5 rounded-full bg-amber-400" />
                 Included in portfolio total
               </div>
             </CardContent>
@@ -83,8 +59,8 @@ export default function AccountsPage() {
               Connect a broker or create a manual account.
             </p>
           </div>
-          <Button variant="outline" size="sm">
-            Add account
+          <Button asChild variant="outline" size="sm">
+            <Link href="/connections">Connect account</Link>
           </Button>
         </CardContent>
       </Card>

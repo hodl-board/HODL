@@ -27,23 +27,24 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { formatCurrency, formatPercent } from "@/lib/format";
-import {
-  assetAllocation,
-  brokerAllocation,
-  connectionSummaries,
-  mockHoldings,
-  portfolioHistory,
-  portfolioSummary,
-  recentTransactions,
-} from "@/modules/portfolio/data/mock-portfolio";
+import { getPortfolioData } from "@/modules/portfolio/data/portfolio-dal";
+
+function signedCurrency(value: number): string {
+  const formatted = formatCurrency(value);
+  return value > 0 ? `+${formatted}` : formatted;
+}
 
 export default async function DashboardPage() {
-  const session = await auth();
+  const [session, portfolio] = await Promise.all([auth(), getPortfolioData()]);
   const firstName = session?.user?.name?.trim().split(/\s+/)[0];
+  const portfolioSummary = portfolio.summary;
   const totalGain =
     portfolioSummary.unrealizedGain + portfolioSummary.realizedGain;
   const costBasis =
     portfolioSummary.totalValue - portfolioSummary.unrealizedGain;
+  const dailyBase = portfolioSummary.totalValue - portfolioSummary.dailyGain;
+  const dailyRate = dailyBase > 0 ? portfolioSummary.dailyGain / dailyBase : 0;
+  const totalRate = costBasis > 0 ? totalGain / costBasis : 0;
 
   return (
     <div className="space-y-6">
@@ -54,8 +55,10 @@ export default async function DashboardPage() {
               variant="outline"
               className="border-primary/20 bg-primary/8 text-[10px] text-primary"
             >
-              <span className="size-1.5 rounded-full bg-primary" /> Live
-              overview
+              <span className="size-1.5 rounded-full bg-primary" />
+              {portfolio.connections.some((connection) => connection.connected)
+                ? "Live overview"
+                : "No live connection"}
             </Badge>
           </div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -68,15 +71,20 @@ export default async function DashboardPage() {
         <div className="flex items-center gap-2">
           <p className="hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:flex">
             <Clock3 className="size-3" />
-            Synced 2 minutes ago
+            {portfolio.lastSyncAt
+              ? `Synced ${portfolio.lastSyncLabel}`
+              : "Not synchronized yet"}
           </p>
           <Button
+            asChild
             variant="outline"
             size="sm"
             className="border-border/70 bg-card/50"
           >
-            <RefreshCw className="size-3.5" />
-            Sync all
+            <Link href="/connections">
+              <RefreshCw className="size-3.5" />
+              Manage sync
+            </Link>
           </Button>
         </div>
       </div>
@@ -89,33 +97,27 @@ export default async function DashboardPage() {
           featured
           label="Total portfolio value"
           value={formatCurrency(portfolioSummary.totalValue)}
-          change={formatPercent(
-            portfolioSummary.dailyGain /
-              (portfolioSummary.totalValue - portfolioSummary.dailyGain),
-          )}
+          change={formatPercent(dailyRate)}
           helper="today"
           icon={WalletCards}
         />
         <MetricCard
           label="Daily gain"
-          value={`+${formatCurrency(portfolioSummary.dailyGain)}`}
-          change={formatPercent(
-            portfolioSummary.dailyGain /
-              (portfolioSummary.totalValue - portfolioSummary.dailyGain),
-          )}
+          value={signedCurrency(portfolioSummary.dailyGain)}
+          change={formatPercent(dailyRate)}
           helper="vs. yesterday"
           icon={TrendingUp}
         />
         <MetricCard
           label="Total gain"
-          value={`+${formatCurrency(totalGain)}`}
-          change={formatPercent(totalGain / costBasis)}
+          value={signedCurrency(totalGain)}
+          change={formatPercent(totalRate)}
           helper="all time"
           icon={CircleDollarSign}
         />
         <MetricCard
           label="Unrealized gain"
-          value={`+${formatCurrency(portfolioSummary.unrealizedGain)}`}
+          value={signedCurrency(portfolioSummary.unrealizedGain)}
           helper={`${formatCurrency(portfolioSummary.realizedGain)} realized`}
           icon={Coins}
         />
@@ -148,10 +150,10 @@ export default async function DashboardPage() {
                 {formatCurrency(portfolioSummary.totalValue)}
               </p>
               <p className="mb-0.5 text-xs text-emerald-400">
-                +$13,298.22 · 24.6%
+                {formatCurrency(totalGain)} · {formatPercent(totalRate)}
               </p>
             </div>
-            <PerformanceChart data={portfolioHistory} />
+            <PerformanceChart data={portfolio.history} />
           </CardContent>
         </Card>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
@@ -162,7 +164,7 @@ export default async function DashboardPage() {
             </CardHeader>
             <CardContent>
               <AllocationChart
-                data={assetAllocation}
+                data={portfolio.assetAllocation}
                 total={portfolioSummary.totalValue}
               />
             </CardContent>
@@ -173,7 +175,7 @@ export default async function DashboardPage() {
               <CardDescription>Exposure by platform</CardDescription>
             </CardHeader>
             <CardContent>
-              <BrokerAllocation data={brokerAllocation} />
+              <BrokerAllocation data={portfolio.brokerAllocation} />
             </CardContent>
           </Card>
         </div>
@@ -197,7 +199,7 @@ export default async function DashboardPage() {
           </CardAction>
         </CardHeader>
         <CardContent className="px-0">
-          <HoldingsTable holdings={mockHoldings} compact />
+          <HoldingsTable holdings={portfolio.holdings} compact />
         </CardContent>
       </Card>
 
@@ -222,7 +224,9 @@ export default async function DashboardPage() {
             </CardAction>
           </CardHeader>
           <CardContent>
-            <RecentTransactions transactions={recentTransactions} />
+            <RecentTransactions
+              transactions={portfolio.transactions.slice(0, 8)}
+            />
           </CardContent>
         </Card>
         <Card className="border-0 bg-card/75 shadow-none">
@@ -245,7 +249,7 @@ export default async function DashboardPage() {
             </CardAction>
           </CardHeader>
           <CardContent>
-            <ConnectionStatus connections={connectionSummaries} />
+            <ConnectionStatus connections={portfolio.connections} />
           </CardContent>
         </Card>
       </section>

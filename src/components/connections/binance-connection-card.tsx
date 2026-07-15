@@ -1,0 +1,229 @@
+"use client";
+
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
+import { Check, KeyRound, RefreshCw, ShieldCheck, Unplug } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  connectBinance,
+  disconnectBinance,
+  initialBinanceActionState,
+  syncBinance,
+} from "@/modules/broker-connections/actions";
+
+interface BinanceConnectionView {
+  id: string;
+  status: "CONNECTED" | "DISCONNECTED" | "ERROR" | "PENDING";
+  connected: boolean;
+  lastSync: string;
+  lastError: string | null;
+  readOnly: boolean;
+  ipRestricted: boolean;
+}
+
+function SubmitButton({
+  children,
+  pendingLabel,
+}: {
+  children: React.ReactNode;
+  pendingLabel: string;
+}) {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" className="w-full" disabled={pending}>
+      {pending && <RefreshCw className="size-3.5 animate-spin" />}
+      {pending ? pendingLabel : children}
+    </Button>
+  );
+}
+
+export function BinanceConnectionCard({
+  connection,
+}: {
+  connection: BinanceConnectionView | null;
+}) {
+  const [connectState, connectAction] = useActionState(
+    connectBinance,
+    initialBinanceActionState,
+  );
+  const [syncState, syncAction] = useActionState(
+    syncBinance,
+    initialBinanceActionState,
+  );
+  const state =
+    syncState.status !== "idle"
+      ? syncState
+      : connectState.status !== "idle"
+        ? connectState
+        : null;
+  const connected = connection?.connected ?? false;
+
+  return (
+    <Card className="max-w-2xl border-0 bg-card/75 shadow-none">
+      <CardHeader className="grid-cols-[auto_1fr_auto] items-center gap-x-3">
+        <span className="row-span-2 grid size-11 place-items-center rounded-xl bg-amber-400/12 font-mono text-xs font-semibold text-amber-300">
+          BN
+        </span>
+        <CardTitle className="col-start-2">Binance Spot</CardTitle>
+        <CardDescription className="col-start-2">
+          Real balances, trades, deposits, and withdrawals
+        </CardDescription>
+        <Badge
+          variant="outline"
+          className={
+            connected
+              ? "col-start-3 row-span-2 row-start-1 border-emerald-400/20 bg-emerald-400/10 text-[10px] text-emerald-300"
+              : connection?.status === "ERROR"
+                ? "col-start-3 row-span-2 row-start-1 border-rose-400/20 bg-rose-400/10 text-[10px] text-rose-300"
+                : "col-start-3 row-span-2 row-start-1 border-border text-[10px] text-muted-foreground"
+          }
+        >
+          {connected && <Check className="size-3" />}
+          {connected
+            ? "Connected"
+            : connection?.status === "ERROR"
+              ? "Needs attention"
+              : "Not connected"}
+        </Badge>
+      </CardHeader>
+
+      <CardContent className="space-y-4">
+        {connected && connection ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-lg bg-background/40 px-3 py-2.5 text-xs">
+              <p className="text-muted-foreground">Last synchronization</p>
+              <p className="mt-1 font-medium">{connection.lastSync}</p>
+            </div>
+            <div className="rounded-lg bg-background/40 px-3 py-2.5 text-xs">
+              <p className="text-muted-foreground">Permissions</p>
+              <p className="mt-1 flex items-center gap-1 font-medium text-emerald-300">
+                <ShieldCheck className="size-3" />
+                {connection.readOnly ? "Read only" : "Review required"}
+                {connection.ipRestricted ? " · IP restricted" : ""}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <form action={connectAction} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="binance-api-key">API key</Label>
+                <Input
+                  id="binance-api-key"
+                  name="apiKey"
+                  type="password"
+                  autoComplete="off"
+                  required
+                  minLength={16}
+                  placeholder="Paste your read-only API key"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="binance-secret-key">Secret key</Label>
+                <Input
+                  id="binance-secret-key"
+                  name="secretKey"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  minLength={16}
+                  placeholder="Paste your secret key"
+                />
+              </div>
+            </div>
+            <div className="space-y-2 rounded-lg border border-border/70 bg-background/35 p-3 text-[11px] text-muted-foreground">
+              <p className="flex items-center gap-2 text-foreground">
+                <KeyRound className="size-3.5 text-primary" /> Required Binance
+                settings
+              </p>
+              <p>Enable Reading. Disable Spot &amp; Margin Trading.</p>
+              <p>
+                Disable Withdrawals. Add your server IP allowlist if possible.
+              </p>
+            </div>
+            <SubmitButton pendingLabel="Validating and syncing…">
+              Connect and sync Binance
+            </SubmitButton>
+          </form>
+        )}
+
+        {(state?.message || connection?.lastError) && (
+          <p
+            role="status"
+            className={`rounded-lg border p-3 text-xs ${
+              state?.status === "success"
+                ? "border-emerald-400/20 bg-emerald-400/8 text-emerald-300"
+                : "border-rose-400/20 bg-rose-400/8 text-rose-300"
+            }`}
+          >
+            {state?.message || connection?.lastError}
+          </p>
+        )}
+      </CardContent>
+
+      {connected && connection && (
+        <CardFooter className="gap-2 border-border/70 bg-background/25">
+          <form action={syncAction} className="flex-1">
+            <input type="hidden" name="connectionId" value={connection.id} />
+            <SubmitButton pendingLabel="Synchronizing…">
+              <RefreshCw className="size-3.5" />
+              Sync now
+            </SubmitButton>
+          </form>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline" size="icon">
+                <Unplug className="size-3.5" />
+                <span className="sr-only">Disconnect Binance</span>
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Disconnect Binance?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  The encrypted API credentials will be deleted immediately.
+                  Previously synchronized portfolio records will be retained.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Keep connected</AlertDialogCancel>
+                <form action={disconnectBinance}>
+                  <input
+                    type="hidden"
+                    name="connectionId"
+                    value={connection.id}
+                  />
+                  <AlertDialogAction type="submit">
+                    Disconnect
+                  </AlertDialogAction>
+                </form>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </CardFooter>
+      )}
+    </Card>
+  );
+}

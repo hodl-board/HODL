@@ -1,4 +1,4 @@
-import { Download, Plus } from "lucide-react";
+import { Download } from "lucide-react";
 import { RecentTransactions } from "@/components/dashboard/recent-transactions";
 import { Button } from "@/components/ui/button";
 import {
@@ -8,9 +8,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { recentTransactions } from "@/modules/portfolio/data/mock-portfolio";
+import { getPortfolioData } from "@/modules/portfolio/data/portfolio-dal";
 
-export default function TransactionsPage() {
+export default async function TransactionsPage() {
+  const { transactions } = await getPortfolioData();
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -23,13 +25,9 @@ export default function TransactionsPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" disabled>
             <Download className="size-3.5" />
-            Export
-          </Button>
-          <Button size="sm">
-            <Plus className="size-3.5" />
-            Add transaction
+            Export coming soon
           </Button>
         </div>
       </div>
@@ -37,11 +35,11 @@ export default function TransactionsPage() {
         <CardHeader>
           <CardTitle>Recent activity</CardTitle>
           <CardDescription>
-            Seeded transactions from all three platforms
+            Synchronized activity from your connected accounts
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <RecentTransactions transactions={recentTransactions} />
+          <RecentTransactions transactions={transactions} />
         </CardContent>
       </Card>
     </div>

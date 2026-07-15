@@ -1,5 +1,11 @@
-import { ArrowDownLeft, ArrowUpRight, Coins, Landmark } from "lucide-react";
-import { formatCurrency } from "@/lib/format";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Coins,
+  Landmark,
+  MoreHorizontal,
+} from "lucide-react";
+import { formatCurrency, formatQuantity } from "@/lib/format";
 import type { PortfolioTransaction } from "@/modules/portfolio/types";
 
 const typeIcons = {
@@ -7,7 +13,9 @@ const typeIcons = {
   Sell: ArrowUpRight,
   Dividend: Landmark,
   Deposit: ArrowDownLeft,
+  Withdrawal: ArrowUpRight,
   "Staking reward": Coins,
+  Other: MoreHorizontal,
 };
 
 export function RecentTransactions({
@@ -17,6 +25,11 @@ export function RecentTransactions({
 }) {
   return (
     <div className="divide-y divide-border/70">
+      {transactions.length === 0 && (
+        <p className="py-8 text-center text-xs text-muted-foreground">
+          No synchronized transactions yet.
+        </p>
+      )}
       {transactions.map((transaction) => {
         const Icon = typeIcons[transaction.type];
         return (
@@ -40,7 +53,11 @@ export function RecentTransactions({
               </p>
             </div>
             <p className="font-mono text-xs tabular-nums">
-              {formatCurrency(transaction.amount, transaction.currency)}
+              {transaction.amount !== 0
+                ? formatCurrency(transaction.amount, transaction.currency)
+                : transaction.quantity !== null
+                  ? `${formatQuantity(transaction.quantity)} ${transaction.symbol}`
+                  : "—"}
             </p>
           </div>
         );

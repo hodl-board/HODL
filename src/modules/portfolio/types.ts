@@ -23,8 +23,16 @@ export interface PortfolioTransaction {
   id: string;
   symbol: string;
   name: string;
-  type: "Buy" | "Sell" | "Dividend" | "Deposit" | "Staking reward";
+  type:
+    | "Buy"
+    | "Sell"
+    | "Dividend"
+    | "Deposit"
+    | "Withdrawal"
+    | "Staking reward"
+    | "Other";
   amount: number;
+  quantity: number | null;
   currency: SupportedCurrency;
   broker: BrokerName;
   occurredAt: string;
@@ -44,6 +52,6 @@ export interface PortfolioHistoryPoint {
 export interface BrokerConnectionSummary {
   broker: BrokerName;
   connected: boolean;
-  status: "Healthy" | "Needs attention" | "Manual";
+  status: "Healthy" | "Needs attention" | "Manual" | "Disconnected";
   lastSync: string;
 }

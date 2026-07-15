@@ -19,6 +19,8 @@ export interface NormalizedHolding {
   assetType: InvestmentAssetType;
   quantity: number;
   averageCost: number | null;
+  marketPrice: number;
+  dailyChange: number;
   currency: SupportedCurrency;
 }
 
@@ -42,6 +44,7 @@ export interface NormalizedTransaction {
   fee: number;
   currency: SupportedCurrency;
   occurredAt: Date;
+  description?: string;
 }
 
 export interface AccountBalance {

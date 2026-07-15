@@ -3,6 +3,13 @@ import { formatCurrency } from "@/lib/format";
 
 export function BrokerAllocation({ data }: { data: AllocationSlice[] }) {
   const total = data.reduce((sum, item) => sum + item.value, 0);
+  if (data.length === 0 || total <= 0) {
+    return (
+      <p className="py-8 text-center text-xs text-muted-foreground">
+        No connected account value yet.
+      </p>
+    );
+  }
   return (
     <div className="space-y-5">
       <div className="flex h-2.5 overflow-hidden rounded-full bg-muted">

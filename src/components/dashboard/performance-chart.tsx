@@ -15,6 +15,14 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export function PerformanceChart({ data }: { data: PortfolioHistoryPoint[] }) {
+  if (data.length === 0) {
+    return (
+      <div className="grid h-[260px] place-items-center text-xs text-muted-foreground">
+        Portfolio history begins after your first synchronization.
+      </div>
+    );
+  }
+
   return (
     <ChartContainer
       config={chartConfig}
@@ -45,7 +53,7 @@ export function PerformanceChart({ data }: { data: PortfolioHistoryPoint[] }) {
           axisLine={false}
           tickLine={false}
           width={54}
-          domain={[50000, 70000]}
+          domain={["auto", "auto"]}
           tickFormatter={(value: number) => `$${Math.round(value / 1000)}k`}
         />
         <ChartTooltip

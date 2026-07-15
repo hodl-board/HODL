@@ -9,6 +9,11 @@ export function ConnectionStatus({
 }) {
   return (
     <div className="space-y-3">
+      {connections.length === 0 && (
+        <p className="py-8 text-center text-xs text-muted-foreground">
+          No broker is connected yet.
+        </p>
+      )}
       {connections.map((connection) => (
         <div
           key={connection.broker}

@@ -2,7 +2,7 @@
 
 HODL is a self-hosted personal investment portfolio dashboard that unifies Binance, Charles Schwab, and Firstrade accounts. The first release is intentionally read-only: it normalizes holdings and transactions, converts them into a selected base currency, and calculates portfolio performance without placing trades.
 
-This repository contains the first runnable foundation: the complete application shell and seeded dashboard, a normalized PostgreSQL schema, Auth.js Google OAuth registration and sign-in, broker and market-data interfaces, financial calculation services, CSV validation, Docker deployment files, and unit tests.
+This repository contains a runnable application foundation: a database-backed dashboard, a normalized PostgreSQL schema, Auth.js Google OAuth registration and sign-in, a real read-only Binance Spot integration, broker and market-data interfaces, financial calculation services, CSV validation, Docker deployment files, and unit tests.
 
 ## What is included
 
@@ -11,7 +11,9 @@ This repository contains the first runnable foundation: the complete application
 - Searchable, sortable, filterable, paginated holdings table
 - Pages for login, dashboard, holdings, transactions, accounts, connections, imports, and settings
 - Prisma models for users, broker connections, investment accounts, assets, holdings, transactions, snapshots, prices, currency rates, sync jobs, imports, and audit logs
-- Shared `BrokerAdapter` contract with Binance normalization, a Schwab client scaffold, and a Firstrade manual/CSV source
+- Real Binance Spot HMAC integration with encrypted credentials, read-only permission enforcement, time synchronization, balances, USDT pricing, 24-hour changes, trade pagination, and 90-day-window deposit/withdrawal history pagination
+- User-scoped data access for dashboard, holdings, transactions, accounts, connection health, and portfolio snapshots; runtime pages do not use seeded or mock portfolio values
+- Shared `BrokerAdapter` contract, a Schwab client scaffold, and a Firstrade manual/CSV source
 - Replaceable currency-rate and market-data provider contracts
 - AES-256-GCM helpers for broker API keys and OAuth tokens
 - Auth.js Google OAuth with automatic first-login registration, persisted user/account records, stateless sessions, verified-email enforcement, CSRF protection, optimistic route checks in Proxy, and a second session check in the protected layout
@@ -19,7 +21,7 @@ This repository contains the first runnable foundation: the complete application
 - Docker Compose services for the application and PostgreSQL
 - Unit tests for average cost, realized and unrealized P&L, total return, allocations, currency conversion, aggregation, CSV validation, duplicate detection, credential encryption, and Binance response normalization
 
-The UI uses mock portfolio data by design. The data contracts and service boundaries are the seam where database queries and live broker adapters will replace it.
+The UI renders only records synchronized into PostgreSQL for the signed-in user. An unconnected account therefore shows honest empty states rather than sample values.
 
 ## Architecture
 
@@ -34,12 +36,11 @@ src/
     ├── currency/                Replaceable exchange-rate provider
     ├── imports/                 CSV parsing, validation, and deduplication
     ├── market-prices/           Replaceable market-data provider
-    ├── portfolio/               Aggregation, performance, types, and mock data
+    ├── portfolio/               User-scoped data access, aggregation, and performance
     └── sync/                    Queue-ready synchronization runner
 prisma/
 ├── migrations/                 Versioned PostgreSQL schema
-├── schema.prisma               Domain model
-└── seed.ts                     Demo user, connections, accounts, assets, holdings
+└── schema.prisma               Domain model
 ```
 
 The portfolio module only consumes normalized domain objects; it does not know how Binance, Schwab, or CSV files represent data. This keeps trading APIs, future brokers, and new price providers from leaking platform-specific behavior into calculations or UI components.
@@ -78,9 +79,6 @@ Requirements: Node.js 22+, npm, and PostgreSQL 15+ (or Docker).
    npm run db:deploy
    ```
 
-   `npm run db:seed` is optional and adds development-only sample portfolio
-   data. It is not needed for registration.
-
 4. Start the app:
 
    ```bash
@@ -90,6 +88,30 @@ Requirements: Node.js 22+, npm, and PostgreSQL 15+ (or Docker).
 Open `http://localhost:3000`. Choose **Continue with Google**. On the first
 successful login HODL creates a real user record automatically; later logins
 reuse that account.
+
+### Connect Binance Spot
+
+1. In Binance API Management, create an API key with **Reading enabled**.
+2. Disable **Spot & Margin Trading** and **Withdrawals**. HODL rejects keys with
+   either permission enabled. Add an IP allowlist when the server has a stable
+   outbound IP.
+3. In HODL, open **Connections**, enter the key and secret, and choose
+   **Connect and sync Binance**. The secret is encrypted before persistence and
+   is never returned to the browser.
+
+The current integration covers the Spot wallet: current balances, market
+prices, 24-hour price changes, discovered Spot-pair trades, crypto deposits,
+and crypto withdrawals. Binance exposes Spot trades per symbol, not as one
+account-wide history endpoint. HODL discovers symbols from current balances,
+transfer history, and previously synchronized assets. A fully exited asset that
+was only acquired and sold through trading may need an additional historical
+symbol discovery/import step. Futures, Margin, Convert, Funding Wallet, and
+Simple Earn are separate Binance product APIs and are not represented as Spot
+data.
+
+Binance may return HTTP 451 when the HODL server is located in a region where
+the Binance.com API is unavailable. Deploy the server in a Binance-supported
+region; HODL deliberately does not route credentials through unofficial proxies.
 
 ## Docker Compose
 
@@ -127,7 +149,7 @@ npx prisma validate
 - Staking rewards are modeled as income transactions. Jurisdiction-specific taxable basis is deliberately not inferred.
 - Crypto-to-crypto swaps should be normalized as a disposal plus an acquisition once live transaction ingestion is implemented.
 - Missing cost basis remains `null`; HODL does not pretend it is zero. Such positions count toward market value but are excluded from unrealized-gain totals and visibly labeled.
-- Database amounts use high-precision PostgreSQL decimal columns. The current UI mock and pure calculation helpers use JavaScript numbers; live persistence code should convert at the module boundary and round only for display.
+- Database amounts use high-precision PostgreSQL decimal columns. Binance strings are converted at the persistence boundary, and values are rounded only for display.
 - Currency conversion uses the latest selected-provider rate for current value and the time-appropriate rate for historical transactions/snapshots.
 
 These calculations are portfolio analytics, not tax advice.
@@ -162,8 +184,8 @@ A cron-driven worker can call this boundary for the MVP. Moving to Redis, Rabbit
 
 ## Next implementation milestones
 
-- Replace the remaining mock portfolio reads with user-scoped database queries and a formal data-access layer.
-- Implement signed Binance REST requests, pagination, deposits/trades, and computed crypto cost basis.
+- Extend Binance coverage to Convert, Funding Wallet, Simple Earn, Margin, and Futures as explicitly separated account types.
+- Add an explicit historical-symbol/import workflow for fully exited Spot assets that Binance cannot discover through its symbol-required trade endpoint.
 - Complete Schwab OAuth authorization, refresh rotation, account/position normalization, and transaction pagination.
 - Add the interactive CSV preview/mapping/correction Server Actions and imported-file storage.
 - Persist sync progress, add retry/backoff and locking, and schedule the worker process.

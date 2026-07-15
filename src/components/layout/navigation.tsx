@@ -46,12 +46,6 @@ export function Navigation({ onNavigate }: { onNavigate?: () => void }) {
           >
             <item.icon className="size-4" />
             {item.label}
-            {item.href === "/connections" && (
-              <span
-                className="ms-auto size-1.5 rounded-full bg-primary"
-                aria-label="2 connections active"
-              />
-            )}
           </Link>
         );
       })}
@@ -69,7 +63,9 @@ export function PortfolioNavBadge() {
         <p className="truncate text-xs font-medium text-foreground">
           All portfolios
         </p>
-        <p className="text-[11px] text-muted-foreground">3 accounts · USD</p>
+        <p className="text-[11px] text-muted-foreground">
+          Synchronized data · USD
+        </p>
       </div>
     </div>
   );

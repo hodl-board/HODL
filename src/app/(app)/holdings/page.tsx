@@ -1,10 +1,12 @@
-import { Download, Plus } from "lucide-react";
+import { Download } from "lucide-react";
 import { HoldingsTable } from "@/components/holdings/holdings-table";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { mockHoldings } from "@/modules/portfolio/data/mock-portfolio";
+import { getPortfolioData } from "@/modules/portfolio/data/portfolio-dal";
 
-export default function HoldingsPage() {
+export default async function HoldingsPage() {
+  const { holdings } = await getPortfolioData();
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -15,19 +17,15 @@ export default function HoldingsPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" disabled>
             <Download className="size-3.5" />
-            Export
-          </Button>
-          <Button size="sm">
-            <Plus className="size-3.5" />
-            Add manually
+            Export coming soon
           </Button>
         </div>
       </div>
       <Card className="border-0 bg-card/75 py-0 shadow-none">
         <CardContent className="px-0">
-          <HoldingsTable holdings={mockHoldings} />
+          <HoldingsTable holdings={holdings} />
         </CardContent>
       </Card>
     </div>

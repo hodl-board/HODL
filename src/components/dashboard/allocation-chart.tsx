@@ -17,6 +17,14 @@ export function AllocationChart({
   data: AllocationSlice[];
   total: number;
 }) {
+  if (data.length === 0 || total <= 0) {
+    return (
+      <p className="py-12 text-center text-xs text-muted-foreground">
+        Connect and sync an account to see allocation.
+      </p>
+    );
+  }
+
   const config = Object.fromEntries(
     data.map((slice) => [
       slice.name,

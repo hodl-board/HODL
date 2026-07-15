@@ -1,8 +1,10 @@
 import { Info } from "lucide-react";
-import { ConnectionCard } from "@/components/connections/connection-card";
-import { connectionSummaries } from "@/modules/portfolio/data/mock-portfolio";
+import { BinanceConnectionCard } from "@/components/connections/binance-connection-card";
+import { getBinanceConnection } from "@/modules/portfolio/data/portfolio-dal";
 
-export default function ConnectionsPage() {
+export default async function ConnectionsPage() {
+  const binance = await getBinanceConnection();
+
   return (
     <div className="space-y-6">
       <div>
@@ -20,11 +22,7 @@ export default function ConnectionsPage() {
           encrypted before they are stored and are never sent to the browser.
         </p>
       </div>
-      <div className="grid gap-4 xl:grid-cols-3">
-        {connectionSummaries.map((connection) => (
-          <ConnectionCard key={connection.broker} connection={connection} />
-        ))}
-      </div>
+      <BinanceConnectionCard connection={binance} />
     </div>
   );
 }

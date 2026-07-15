@@ -128,6 +128,8 @@ model BrokerConnection {
   status               ConnectionStatus    @default(PENDING)
   encryptedCredentials String?
   tokenExpiresAt       DateTime?
+  permissions          Json?
+  syncCursor           Json?
   lastSyncAt           DateTime?
   lastSuccessfulSyncAt DateTime?
   lastError            String?
@@ -190,6 +192,7 @@ model Holding {
   marketPrice     Decimal           @db.Decimal(28, 10)
   marketValue     Decimal           @db.Decimal(28, 8)
   unrealizedGain  Decimal?          @db.Decimal(28, 8)
+  dailyChange     Decimal           @default(0) @db.Decimal(18, 8)
   currency        Currency
   sourceUpdatedAt DateTime
   account         InvestmentAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)

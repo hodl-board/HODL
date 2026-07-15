@@ -251,7 +251,9 @@ export function HoldingsTable({
                     : formatCurrency(holding.averageCost, holding.currency)}
                 </TableCell>
                 <TableCell className="text-right font-mono text-xs tabular-nums">
-                  {formatCurrency(holding.marketPrice, holding.currency)}
+                  {holding.marketPrice > 0
+                    ? formatCurrency(holding.marketPrice, holding.currency)
+                    : "Unavailable"}
                 </TableCell>
                 <TableCell className="text-right font-mono text-xs font-medium tabular-nums">
                   {formatCurrency(holding.marketValue)}
