@@ -56,9 +56,9 @@ export async function connectOkx(
   formData: FormData,
 ): Promise<OkxActionState> {
   const parsed = connectSchema.safeParse({
-    apiKey: formData.get("apiKey"),
-    secretKey: formData.get("secretKey"),
-    passphrase: formData.get("passphrase"),
+    apiKey: formData.get("okxCredentialA"),
+    secretKey: formData.get("okxCredentialB"),
+    passphrase: formData.get("okxCredentialC"),
   });
   if (!parsed.success) {
     return {

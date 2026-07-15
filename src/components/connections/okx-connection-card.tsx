@@ -153,15 +153,25 @@ export function OkxConnectionCard({
             </div>
           </div>
         ) : (
-          <form action={connectAction} className="space-y-4">
+          <form
+            action={connectAction}
+            autoComplete="off"
+            data-1p-ignore
+            data-bwignore="true"
+            data-lpignore="true"
+            data-form-type="other"
+            data-keeper-ignore="true"
+            data-rf-autofill="false"
+            className="space-y-4"
+          >
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-2">
-                <Label htmlFor="okx-api-key">API key</Label>
+                <Label htmlFor="okx-credential-a">API key</Label>
                 <Input
-                  id="okx-api-key"
-                  name="apiKey"
+                  id="okx-credential-a"
+                  name="okxCredentialA"
                   type="text"
-                  autoComplete="off"
+                  autoComplete="one-time-code"
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
@@ -169,6 +179,8 @@ export function OkxConnectionCard({
                   data-bwignore="true"
                   data-lpignore="true"
                   data-form-type="other"
+                  data-keeper-ignore="true"
+                  data-rf-autofill="false"
                   required
                   minLength={8}
                   className="font-mono [-webkit-text-security:disc]"
@@ -176,12 +188,12 @@ export function OkxConnectionCard({
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="okx-secret-key">Secret key</Label>
+                <Label htmlFor="okx-credential-b">Secret key</Label>
                 <Input
-                  id="okx-secret-key"
-                  name="secretKey"
+                  id="okx-credential-b"
+                  name="okxCredentialB"
                   type="text"
-                  autoComplete="off"
+                  autoComplete="one-time-code"
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
@@ -189,6 +201,8 @@ export function OkxConnectionCard({
                   data-bwignore="true"
                   data-lpignore="true"
                   data-form-type="other"
+                  data-keeper-ignore="true"
+                  data-rf-autofill="false"
                   required
                   minLength={8}
                   className="font-mono [-webkit-text-security:disc]"
@@ -196,12 +210,12 @@ export function OkxConnectionCard({
                 />
               </div>
               <div className="grid gap-2 sm:col-span-2">
-                <Label htmlFor="okx-passphrase">Passphrase</Label>
+                <Label htmlFor="okx-credential-c">Passphrase</Label>
                 <Input
-                  id="okx-passphrase"
-                  name="passphrase"
+                  id="okx-credential-c"
+                  name="okxCredentialC"
                   type="text"
-                  autoComplete="off"
+                  autoComplete="one-time-code"
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
@@ -209,6 +223,8 @@ export function OkxConnectionCard({
                   data-bwignore="true"
                   data-lpignore="true"
                   data-form-type="other"
+                  data-keeper-ignore="true"
+                  data-rf-autofill="false"
                   required
                   className="font-mono [-webkit-text-security:disc]"
                   placeholder="The Passphrase chosen when creating the API key"
