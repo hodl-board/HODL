@@ -10,6 +10,7 @@ import {
   BinanceApiClient,
   BinanceApiError,
 } from "@/modules/broker-connections/clients/binance-api-client";
+import type { BinanceActionState } from "@/modules/broker-connections/connection-action-state";
 import { sealBinanceCredentials } from "@/modules/broker-connections/services/binance-credentials";
 import { syncBinanceConnection } from "@/modules/broker-connections/services/binance-sync";
 
@@ -19,16 +20,6 @@ const connectSchema = z.object({
 });
 
 const connectionIdSchema = z.string().cuid();
-
-export interface BinanceActionState {
-  status: "idle" | "success" | "error";
-  message: string;
-}
-
-export const initialBinanceActionState: BinanceActionState = {
-  status: "idle",
-  message: "",
-};
 
 class BinanceConfigurationError extends Error {}
 

@@ -29,9 +29,9 @@ import { Label } from "@/components/ui/label";
 import {
   connectBinance,
   disconnectBinance,
-  initialBinanceActionState,
   syncBinance,
 } from "@/modules/broker-connections/actions";
+import { initialBinanceActionState } from "@/modules/broker-connections/connection-action-state";
 
 interface BinanceConnectionView {
   id: string;
