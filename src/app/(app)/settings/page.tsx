@@ -1,11 +1,10 @@
 import { auth } from "@/auth";
+import { AssetVisibilitySettings } from "@/components/settings/asset-visibility-settings";
 import { MfaSettingsCard } from "@/components/settings/mfa-settings-card";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -19,13 +18,20 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getDb } from "@/lib/db";
 import { getMfaSettings } from "@/modules/auth/services/mfa-service";
 
 export default async function SettingsPage() {
   const session = await auth();
-  const mfa = session?.user?.id
-    ? await getMfaSettings(session.user.id)
-    : { enabled: false, enabledAt: null, unusedRecoveryCodes: 0 };
+  const [mfa, preferences] = session?.user?.id
+    ? await Promise.all([
+        getMfaSettings(session.user.id),
+        getDb().user.findUnique({
+          where: { id: session.user.id },
+          select: { hideSmallBalances: true },
+        }),
+      ])
+    : [{ enabled: false, enabledAt: null, unusedRecoveryCodes: 0 }, null];
 
   return (
     <div className="space-y-6">
@@ -81,10 +87,10 @@ export default async function SettingsPage() {
                   proceeds.
                 </p>
               </div>
+              <AssetVisibilitySettings
+                hideSmallBalances={preferences?.hideSmallBalances ?? false}
+              />
             </CardContent>
-            <CardFooter className="justify-end border-border/70 bg-background/25">
-              <Button size="sm">Save changes</Button>
-            </CardFooter>
           </Card>
         </TabsContent>
         <TabsContent value="profile">

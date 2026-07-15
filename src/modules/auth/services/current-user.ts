@@ -4,6 +4,7 @@ import { cache } from "react";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { isMfaSessionVerified } from "@/modules/auth/services/mfa-session";
+import { isMfaTrustedDevice } from "@/modules/auth/services/mfa-trusted-device";
 
 export const requireAuthenticatedSession = cache(async () => {
   const session = await auth();
@@ -19,7 +20,12 @@ export async function isMfaRequiredForSession(identity: {
     where: { id: identity.userId },
     select: { mfaEnabledAt: true },
   });
-  return Boolean(user?.mfaEnabledAt && !(await isMfaSessionVerified(identity)));
+  if (!user?.mfaEnabledAt) return false;
+  if (await isMfaSessionVerified(identity)) return false;
+  return !(await isMfaTrustedDevice({
+    userId: identity.userId,
+    mfaEnabledAt: user.mfaEnabledAt,
+  }));
 }
 
 export const requireCurrentUserId = cache(async (): Promise<string> => {

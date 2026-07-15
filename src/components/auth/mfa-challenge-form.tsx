@@ -32,6 +32,20 @@ export function MfaChallengeForm({ callbackUrl }: { callbackUrl: string }) {
           placeholder="000000"
         />
       </div>
+      <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border/70 bg-background/30 p-3">
+        <input
+          name="trustDevice"
+          type="checkbox"
+          className="mt-0.5 size-4 accent-primary"
+        />
+        <span className="grid gap-0.5">
+          <span className="text-sm font-medium">Trust this device</span>
+          <span className="text-xs leading-5 text-muted-foreground">
+            Skip MFA at sign-in on this device for 30 days. Do not use this on a
+            shared device.
+          </span>
+        </span>
+      </label>
       <Button type="submit" className="h-11 w-full" disabled={pending}>
         {pending ? (
           <LoaderCircle className="size-4 animate-spin" />

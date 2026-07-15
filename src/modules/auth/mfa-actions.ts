@@ -24,6 +24,10 @@ import {
   clearMfaSessionVerification,
   markMfaSessionVerified,
 } from "@/modules/auth/services/mfa-session";
+import {
+  clearMfaTrustedDevice,
+  markMfaTrustedDevice,
+} from "@/modules/auth/services/mfa-trusted-device";
 
 const codeSchema = z.string().trim().min(6).max(40);
 
@@ -144,6 +148,7 @@ export async function disableMfaAction(
       return { status: "error", message: verificationMessage(result) };
     }
     await clearMfaSessionVerification();
+    await clearMfaTrustedDevice();
     revalidatePath("/settings");
     return { status: "success", message: "MFA has been disabled." };
   } catch {
@@ -171,6 +176,18 @@ export async function verifyMfaChallengeAction(
       userId: session.user.id,
       loginSessionId: session.loginSessionId,
     });
+    if (formData.get("trustDevice") === "on") {
+      const user = await getDb().user.findUnique({
+        where: { id: session.user.id },
+        select: { mfaEnabledAt: true },
+      });
+      if (user?.mfaEnabledAt) {
+        await markMfaTrustedDevice({
+          userId: session.user.id,
+          mfaEnabledAt: user.mfaEnabledAt,
+        });
+      }
+    }
     destination = safeMfaCallback(formData.get("callbackUrl"));
   } catch {
     return {

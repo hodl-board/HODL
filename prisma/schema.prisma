@@ -73,6 +73,7 @@ model User {
   image                     String?
   passwordHash              String?
   baseCurrency              Currency            @default(USD)
+  hideSmallBalances         Boolean             @default(false)
   mfaSecretEncrypted        String?
   mfaPendingSecretEncrypted String?
   mfaPendingExpiresAt       DateTime?

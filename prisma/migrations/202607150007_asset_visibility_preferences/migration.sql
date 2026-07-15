@@ -1,0 +1,2 @@
+ALTER TABLE "User"
+ADD COLUMN "hideSmallBalances" BOOLEAN NOT NULL DEFAULT false;

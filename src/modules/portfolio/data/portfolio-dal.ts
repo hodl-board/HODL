@@ -14,6 +14,7 @@ import type {
   PortfolioTransaction,
 } from "@/modules/portfolio/types";
 import type { BrokerType } from "@prisma/client";
+import { isHoldingVisible } from "@/modules/portfolio/services/holding-visibility";
 
 const colors = [
   "#f59e0b",
@@ -85,53 +86,67 @@ function portfolioAssetType(
 export async function getPortfolioData() {
   const userId = await requireCurrentUserId();
   const db = getDb();
-  const [accounts, transactions, connections, snapshots] = await Promise.all([
-    db.investmentAccount.findMany({
-      where: { userId, isActive: true },
-      include: {
-        brokerConnection: true,
-        holdings: { include: { asset: true } },
-      },
-      orderBy: { name: "asc" },
-    }),
-    db.transaction.findMany({
-      where: { account: { userId } },
-      include: {
-        asset: true,
-        account: { include: { brokerConnection: true } },
-      },
-      orderBy: { occurredAt: "desc" },
-      take: 500,
-    }),
-    db.brokerConnection.findMany({
-      where: { userId },
-      orderBy: { createdAt: "asc" },
-    }),
-    db.portfolioSnapshot.findMany({
-      where: { userId },
-      orderBy: { capturedAt: "asc" },
-    }),
-  ]);
+  const [accounts, transactions, connections, snapshots, preferences] =
+    await Promise.all([
+      db.investmentAccount.findMany({
+        where: { userId, isActive: true },
+        include: {
+          brokerConnection: true,
+          holdings: { include: { asset: true } },
+        },
+        orderBy: { name: "asc" },
+      }),
+      db.transaction.findMany({
+        where: { account: { userId } },
+        include: {
+          asset: true,
+          account: { include: { brokerConnection: true } },
+        },
+        orderBy: { occurredAt: "desc" },
+        take: 500,
+      }),
+      db.brokerConnection.findMany({
+        where: { userId },
+        orderBy: { createdAt: "asc" },
+      }),
+      db.portfolioSnapshot.findMany({
+        where: { userId },
+        orderBy: { capturedAt: "asc" },
+      }),
+      db.user.findUnique({
+        where: { id: userId },
+        select: { hideSmallBalances: true },
+      }),
+    ]);
 
   const holdings: PortfolioHolding[] = accounts.flatMap((account) =>
-    account.holdings.map((holding) => ({
-      id: holding.id,
-      symbol: holding.asset.symbol,
-      name: holding.asset.name,
-      assetType: portfolioAssetType(holding.asset.type),
-      quantity: Number(holding.quantity),
-      averageCost:
-        holding.averageCost === null ? null : Number(holding.averageCost),
-      marketPrice: Number(holding.marketPrice),
-      marketValue: Number(holding.marketValue),
-      unrealizedGain:
-        holding.unrealizedGain === null ? null : Number(holding.unrealizedGain),
-      dailyChange: Number(holding.dailyChange),
-      broker: brokerName(account.brokerConnection.broker),
-      account: account.name,
-      currency: holding.currency,
-      lastUpdated: holding.sourceUpdatedAt.toISOString(),
-    })),
+    account.holdings
+      .filter((holding) =>
+        isHoldingVisible(
+          Number(holding.marketValue),
+          preferences?.hideSmallBalances ?? false,
+        ),
+      )
+      .map((holding) => ({
+        id: holding.id,
+        symbol: holding.asset.symbol,
+        name: holding.asset.name,
+        assetType: portfolioAssetType(holding.asset.type),
+        quantity: Number(holding.quantity),
+        averageCost:
+          holding.averageCost === null ? null : Number(holding.averageCost),
+        marketPrice: Number(holding.marketPrice),
+        marketValue: Number(holding.marketValue),
+        unrealizedGain:
+          holding.unrealizedGain === null
+            ? null
+            : Number(holding.unrealizedGain),
+        dailyChange: Number(holding.dailyChange),
+        broker: brokerName(account.brokerConnection.broker),
+        account: account.name,
+        currency: holding.currency,
+        lastUpdated: holding.sourceUpdatedAt.toISOString(),
+      })),
   );
 
   const portfolioTransactions: PortfolioTransaction[] = transactions.map(
@@ -238,10 +253,14 @@ export async function getPortfolioData() {
       name: account.name,
       broker: brokerName(account.brokerConnection.broker),
       type: account.accountType,
-      value: account.holdings.reduce(
-        (sum, holding) => sum + Number(holding.marketValue),
-        0,
-      ),
+      value: account.holdings
+        .filter((holding) =>
+          isHoldingVisible(
+            Number(holding.marketValue),
+            preferences?.hideSmallBalances ?? false,
+          ),
+        )
+        .reduce((sum, holding) => sum + Number(holding.marketValue), 0),
       currency: account.currency,
     })),
     lastSyncAt,
