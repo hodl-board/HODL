@@ -33,10 +33,15 @@ export function PortfolioPreferencesForm({
 
   return (
     <form action={action} className="space-y-5">
+      <input type="hidden" name="baseCurrency" value={currency} />
+      <input
+        type="hidden"
+        name="hideSmallBalances"
+        value={hideSmall ? "true" : "false"}
+      />
       <div className="grid gap-2">
         <Label htmlFor="base-currency">Base currency</Label>
         <Select
-          name="baseCurrency"
           value={currency}
           onValueChange={(value) => setCurrency(value as SupportedCurrency)}
         >
@@ -78,7 +83,6 @@ export function PortfolioPreferencesForm({
           </div>
           <Switch
             id="hide-small-balances"
-            name="hideSmallBalances"
             checked={hideSmall}
             onCheckedChange={setHideSmall}
             aria-describedby="portfolio-preference-status"

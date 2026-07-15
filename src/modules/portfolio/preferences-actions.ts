@@ -1,12 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { requireCurrentUserId } from "@/modules/auth/services/current-user";
 import type { PortfolioPreferenceActionState } from "@/modules/portfolio/portfolio-preference-action-state";
-
-const baseCurrencySchema = z.enum(["USD", "HKD", "CNY", "USDT"]);
+import { parsePortfolioPreferenceFormData } from "@/modules/portfolio/services/portfolio-preference-input";
 
 export async function updatePortfolioPreferencesAction(
   _previousState: PortfolioPreferenceActionState,
@@ -14,8 +12,8 @@ export async function updatePortfolioPreferencesAction(
 ): Promise<PortfolioPreferenceActionState> {
   try {
     const userId = await requireCurrentUserId();
-    const baseCurrency = baseCurrencySchema.parse(formData.get("baseCurrency"));
-    const hideSmallBalances = formData.get("hideSmallBalances") === "on";
+    const { baseCurrency, hideSmallBalances } =
+      parsePortfolioPreferenceFormData(formData);
     await getDb().user.update({
       where: { id: userId },
       data: { baseCurrency, hideSmallBalances },
