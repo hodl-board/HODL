@@ -4,6 +4,7 @@ import { FirstradeConnectionCard } from "@/components/connections/firstrade-conn
 import { OkxConnectionCard } from "@/components/connections/okx-connection-card";
 import { SchwabConnectionCard } from "@/components/connections/schwab-connection-card";
 import { isSchwabOAuthConfigured } from "@/modules/broker-connections/services/schwab-oauth-config";
+import { isMfaEnabledForCurrentUser } from "@/modules/auth/services/current-user";
 import {
   getBinanceConnection,
   getFirstradeConnection,
@@ -26,13 +27,15 @@ export default async function ConnectionsPage({
 }: {
   searchParams: Promise<{ schwab?: string }>;
 }) {
-  const [binance, okx, schwab, firstrade, params] = await Promise.all([
-    getBinanceConnection(),
-    getOkxConnection(),
-    getSchwabConnection(),
-    getFirstradeConnection(),
-    searchParams,
-  ]);
+  const [binance, okx, schwab, firstrade, mfaRequired, params] =
+    await Promise.all([
+      getBinanceConnection(),
+      getOkxConnection(),
+      getSchwabConnection(),
+      getFirstradeConnection(),
+      isMfaEnabledForCurrentUser(),
+      searchParams,
+    ]);
   const schwabNotice = params.schwab ? schwabNotices[params.schwab] : undefined;
 
   return (
@@ -55,8 +58,8 @@ export default async function ConnectionsPage({
         </p>
       </div>
       <div className="grid items-stretch gap-4 lg:grid-cols-2 [&>[data-slot=card]]:h-full [&>[data-slot=card]]:max-w-none [&>[data-slot=card]>[data-slot=card-footer]]:mt-auto">
-        <BinanceConnectionCard connection={binance} />
-        <OkxConnectionCard connection={okx} />
+        <BinanceConnectionCard connection={binance} mfaRequired={mfaRequired} />
+        <OkxConnectionCard connection={okx} mfaRequired={mfaRequired} />
         <SchwabConnectionCard
           configured={isSchwabOAuthConfigured()}
           connection={schwab}

@@ -4,6 +4,7 @@ import Resend from "next-auth/providers/resend";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import type { AdapterUser } from "@auth/core/adapters";
 import { getDb, getLazyDb } from "@/lib/db";
+import { resolveLoginSessionId } from "@/modules/auth/services/login-session-id";
 import { sendEmailSignInLink } from "@/modules/email/services/email-sign-in-link";
 import { sendWelcomeEmail } from "@/modules/email/services/welcome-email";
 
@@ -78,11 +79,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
     jwt({ token, user }) {
       if (user?.id) token.sub = user.id;
+      token.loginSessionId = resolveLoginSessionId({
+        current: token.loginSessionId,
+        isNewSignIn: Boolean(user?.id),
+        issuedAt: token.iat,
+        subject: token.sub,
+      });
       return token;
     },
     session({ session, token }) {
       if (session.user && token.sub) session.user.id = token.sub;
-      session.loginSessionId = String(token.jti ?? token.iat ?? token.sub);
+      session.loginSessionId = resolveLoginSessionId({
+        current: token.loginSessionId,
+        issuedAt: token.iat,
+        subject: token.sub,
+      });
       return session;
     },
   },

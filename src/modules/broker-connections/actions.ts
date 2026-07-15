@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
+import type { SensitiveActionState } from "@/modules/auth/sensitive-action-state";
 import { requireCurrentUserId } from "@/modules/auth/services/current-user";
+import { verifySensitiveActionMfa } from "@/modules/auth/services/sensitive-action-mfa";
 import { BinanceApiError } from "@/modules/broker-connections/clients/binance-api-client";
 import type { BinanceActionState } from "@/modules/broker-connections/connection-action-state";
 import { sealBinanceCredentials } from "@/modules/broker-connections/services/binance-credentials";
@@ -236,37 +238,55 @@ export async function syncCurrentUserBinance(): Promise<void> {
   }
 }
 
-export async function disconnectBinance(formData: FormData): Promise<void> {
-  const connectionId = connectionIdSchema.parse(formData.get("connectionId"));
-  const userId = await requireCurrentUserId();
-  const connection = await getDb().brokerConnection.findFirst({
-    where: { id: connectionId, userId, broker: "BINANCE" },
-    select: { id: true },
-  });
-  if (!connection) throw new Error("Binance connection not found.");
+export async function disconnectBinance(
+  _previousState: SensitiveActionState,
+  formData: FormData,
+): Promise<SensitiveActionState> {
+  const parsed = connectionIdSchema.safeParse(formData.get("connectionId"));
+  if (!parsed.success) {
+    return { status: "error", message: "Invalid Binance connection." };
+  }
 
-  await getDb().$transaction([
-    getDb().brokerConnection.update({
-      where: { id: connection.id },
-      data: {
-        status: "DISCONNECTED",
-        encryptedCredentials: null,
-        permissions: Prisma.JsonNull,
-        lastError: null,
-      },
-    }),
-    getDb().investmentAccount.updateMany({
-      where: { brokerConnectionId: connection.id },
-      data: { isActive: false },
-    }),
-    getDb().auditLog.create({
-      data: {
-        userId,
-        action: "BINANCE_CONNECTION_DISCONNECTED",
-        entityType: "BrokerConnection",
-        entityId: connection.id,
-      },
-    }),
-  ]);
-  refreshPortfolio();
+  try {
+    const userId = await requireCurrentUserId();
+    const mfa = await verifySensitiveActionMfa(userId, formData.get("mfaCode"));
+    if (!mfa.ok) return { status: "error", message: mfa.message };
+
+    const db = getDb();
+    const connection = await db.brokerConnection.findFirst({
+      where: { id: parsed.data, userId, broker: "BINANCE" },
+      select: { id: true },
+    });
+    if (!connection) {
+      return { status: "error", message: "Binance connection not found." };
+    }
+
+    await db.$transaction([
+      db.brokerConnection.update({
+        where: { id: connection.id },
+        data: {
+          status: "DISCONNECTED",
+          encryptedCredentials: null,
+          permissions: Prisma.JsonNull,
+          lastError: null,
+        },
+      }),
+      db.investmentAccount.updateMany({
+        where: { brokerConnectionId: connection.id },
+        data: { isActive: false },
+      }),
+      db.auditLog.create({
+        data: {
+          userId,
+          action: "BINANCE_CONNECTION_DISCONNECTED",
+          entityType: "BrokerConnection",
+          entityId: connection.id,
+        },
+      }),
+    ]);
+    refreshPortfolio();
+    return { status: "success", message: "Binance disconnected." };
+  } catch (error) {
+    return { status: "error", message: actionError(error) };
+  }
 }

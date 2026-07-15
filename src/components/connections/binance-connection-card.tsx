@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SensitiveActionMfaField } from "@/components/auth/sensitive-action-mfa-field";
 import {
   Card,
   CardContent,
@@ -32,6 +33,7 @@ import {
   syncBinance,
 } from "@/modules/broker-connections/actions";
 import { initialBinanceActionState } from "@/modules/broker-connections/connection-action-state";
+import { initialSensitiveActionState } from "@/modules/auth/sensitive-action-state";
 
 interface BinanceConnectionView {
   id: string;
@@ -62,8 +64,10 @@ function SubmitButton({
 
 export function BinanceConnectionCard({
   connection,
+  mfaRequired,
 }: {
   connection: BinanceConnectionView | null;
+  mfaRequired: boolean;
 }) {
   const [connectState, connectAction] = useActionState(
     connectBinance,
@@ -72,6 +76,10 @@ export function BinanceConnectionCard({
   const [syncState, syncAction] = useActionState(
     syncBinance,
     initialBinanceActionState,
+  );
+  const [disconnectState, disconnectAction, disconnectPending] = useActionState(
+    disconnectBinance,
+    initialSensitiveActionState,
   );
   const state =
     syncState.status !== "idle"
@@ -223,19 +231,24 @@ export function BinanceConnectionCard({
                   Previously synchronized portfolio records will be retained.
                 </AlertDialogDescription>
               </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Keep connected</AlertDialogCancel>
-                <form action={disconnectBinance}>
+              <form action={disconnectAction} className="space-y-4">
+                <SensitiveActionMfaField
+                  id="binance-disconnect-mfa"
+                  required={mfaRequired}
+                  state={disconnectState}
+                />
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Keep connected</AlertDialogCancel>
                   <input
                     type="hidden"
                     name="connectionId"
                     value={connection.id}
                   />
-                  <AlertDialogAction type="submit">
-                    Disconnect
+                  <AlertDialogAction type="submit" disabled={disconnectPending}>
+                    {disconnectPending ? "Verifying…" : "Disconnect"}
                   </AlertDialogAction>
-                </form>
-              </AlertDialogFooter>
+                </AlertDialogFooter>
+              </form>
             </AlertDialogContent>
           </AlertDialog>
         </CardFooter>

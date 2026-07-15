@@ -31,3 +31,12 @@ export const requireCurrentUserId = cache(async (): Promise<string> => {
   if (await isMfaRequiredForSession(identity)) throw new Error("MFA_REQUIRED");
   return identity.userId;
 });
+
+export const isMfaEnabledForCurrentUser = cache(async (): Promise<boolean> => {
+  const userId = await requireCurrentUserId();
+  const user = await getDb().user.findUnique({
+    where: { id: userId },
+    select: { mfaEnabledAt: true },
+  });
+  return Boolean(user?.mfaEnabledAt);
+});

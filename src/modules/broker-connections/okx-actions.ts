@@ -4,7 +4,9 @@ import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
+import type { SensitiveActionState } from "@/modules/auth/sensitive-action-state";
 import { requireCurrentUserId } from "@/modules/auth/services/current-user";
+import { verifySensitiveActionMfa } from "@/modules/auth/services/sensitive-action-mfa";
 import { OkxApiError } from "@/modules/broker-connections/clients/okx-api-client";
 import type { OkxActionState } from "@/modules/broker-connections/connection-action-state";
 import {
@@ -215,37 +217,54 @@ export async function syncCurrentUserOkx(): Promise<void> {
   }
 }
 
-export async function disconnectOkx(formData: FormData): Promise<void> {
-  const connectionId = connectionIdSchema.parse(formData.get("connectionId"));
-  const userId = await requireCurrentUserId();
-  const db = getDb();
-  const connection = await db.brokerConnection.findFirst({
-    where: { id: connectionId, userId, broker: "OKX" },
-    select: { id: true },
-  });
-  if (!connection) throw new Error("OKX connection not found.");
-  await db.$transaction([
-    db.brokerConnection.update({
-      where: { id: connection.id },
-      data: {
-        status: "DISCONNECTED",
-        encryptedCredentials: null,
-        permissions: Prisma.JsonNull,
-        lastError: null,
-      },
-    }),
-    db.investmentAccount.updateMany({
-      where: { brokerConnectionId: connection.id },
-      data: { isActive: false },
-    }),
-    db.auditLog.create({
-      data: {
-        userId,
-        action: "OKX_CONNECTION_DISCONNECTED",
-        entityType: "BrokerConnection",
-        entityId: connection.id,
-      },
-    }),
-  ]);
-  refreshPortfolio();
+export async function disconnectOkx(
+  _previousState: SensitiveActionState,
+  formData: FormData,
+): Promise<SensitiveActionState> {
+  const parsed = connectionIdSchema.safeParse(formData.get("connectionId"));
+  if (!parsed.success) {
+    return { status: "error", message: "Invalid OKX connection." };
+  }
+
+  try {
+    const userId = await requireCurrentUserId();
+    const mfa = await verifySensitiveActionMfa(userId, formData.get("mfaCode"));
+    if (!mfa.ok) return { status: "error", message: mfa.message };
+
+    const db = getDb();
+    const connection = await db.brokerConnection.findFirst({
+      where: { id: parsed.data, userId, broker: "OKX" },
+      select: { id: true },
+    });
+    if (!connection) {
+      return { status: "error", message: "OKX connection not found." };
+    }
+    await db.$transaction([
+      db.brokerConnection.update({
+        where: { id: connection.id },
+        data: {
+          status: "DISCONNECTED",
+          encryptedCredentials: null,
+          permissions: Prisma.JsonNull,
+          lastError: null,
+        },
+      }),
+      db.investmentAccount.updateMany({
+        where: { brokerConnectionId: connection.id },
+        data: { isActive: false },
+      }),
+      db.auditLog.create({
+        data: {
+          userId,
+          action: "OKX_CONNECTION_DISCONNECTED",
+          entityType: "BrokerConnection",
+          entityId: connection.id,
+        },
+      }),
+    ]);
+    refreshPortfolio();
+    return { status: "success", message: "OKX disconnected." };
+  } catch (error) {
+    return { status: "error", message: actionError(error) };
+  }
 }
