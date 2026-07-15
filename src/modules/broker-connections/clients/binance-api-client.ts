@@ -23,7 +23,7 @@ export interface BinanceAccount {
   canDeposit: boolean;
   canTrade: boolean;
   canWithdraw: boolean;
-  permissions: string[];
+  permissions?: string[];
   updateTime: number;
   balances: BinanceBalance[];
 }

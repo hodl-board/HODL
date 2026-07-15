@@ -37,6 +37,7 @@ interface BinanceConnectionView {
   id: string;
   status: "CONNECTED" | "DISCONNECTED" | "ERROR" | "PENDING";
   connected: boolean;
+  credentialsSaved: boolean;
   lastSync: string;
   lastError: string | null;
   readOnly: boolean;
@@ -79,6 +80,7 @@ export function BinanceConnectionCard({
         ? connectState
         : null;
   const connected = connection?.connected ?? false;
+  const credentialsSaved = connection?.credentialsSaved ?? false;
 
   return (
     <Card className="max-w-2xl border-0 bg-card/75 shadow-none">
@@ -105,24 +107,38 @@ export function BinanceConnectionCard({
             ? "Connected"
             : connection?.status === "ERROR"
               ? "Needs attention"
-              : "Not connected"}
+              : credentialsSaved
+                ? "Saved"
+                : "Not connected"}
         </Badge>
       </CardHeader>
 
       <CardContent className="space-y-4">
-        {connected && connection ? (
+        {credentialsSaved && connection ? (
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-lg bg-background/40 px-3 py-2.5 text-xs">
-              <p className="text-muted-foreground">Last synchronization</p>
-              <p className="mt-1 font-medium">{connection.lastSync}</p>
+              <p className="text-muted-foreground">API credentials</p>
+              <p className="mt-1 flex items-center gap-1 font-medium text-emerald-300">
+                <KeyRound className="size-3" /> Encrypted and saved
+              </p>
             </div>
             <div className="rounded-lg bg-background/40 px-3 py-2.5 text-xs">
               <p className="text-muted-foreground">Permissions</p>
-              <p className="mt-1 flex items-center gap-1 font-medium text-emerald-300">
+              <p
+                className={`mt-1 flex items-center gap-1 font-medium ${
+                  connection.readOnly
+                    ? "text-emerald-300"
+                    : "text-muted-foreground"
+                }`}
+              >
                 <ShieldCheck className="size-3" />
-                {connection.readOnly ? "Read only" : "Review required"}
+                {connection.readOnly ? "Read only" : "Pending verification"}
                 {connection.ipRestricted ? " · IP restricted" : ""}
               </p>
+            </div>
+            <div className="rounded-lg bg-background/40 px-3 py-2.5 text-xs sm:col-span-2">
+              <p className="text-muted-foreground">Last synchronization</p>
+              <p className="mt-1 font-medium">{connection.lastSync}</p>
             </div>
           </div>
         ) : (
@@ -183,13 +199,13 @@ export function BinanceConnectionCard({
         )}
       </CardContent>
 
-      {connected && connection && (
+      {credentialsSaved && connection && (
         <CardFooter className="gap-2 border-border/70 bg-background/25">
           <form action={syncAction} className="flex-1">
             <input type="hidden" name="connectionId" value={connection.id} />
             <SubmitButton pendingLabel="Synchronizing…">
               <RefreshCw className="size-3.5" />
-              Sync now
+              {connected ? "Sync now" : "Retry validation and sync"}
             </SubmitButton>
           </form>
           <AlertDialog>

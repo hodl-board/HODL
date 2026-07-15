@@ -268,6 +268,7 @@ export async function getBinanceConnection() {
     id: connection.id,
     status: connection.status,
     connected: connection.status === "CONNECTED",
+    credentialsSaved: connection.encryptedCredentials !== null,
     lastSync: relativeTime(connection.lastSuccessfulSyncAt),
     lastError: connection.lastError,
     readOnly:

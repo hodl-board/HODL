@@ -4,14 +4,11 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
-import { getServerEnv } from "@/lib/env";
 import { requireCurrentUserId } from "@/modules/auth/services/current-user";
-import {
-  BinanceApiClient,
-  BinanceApiError,
-} from "@/modules/broker-connections/clients/binance-api-client";
+import { BinanceApiError } from "@/modules/broker-connections/clients/binance-api-client";
 import type { BinanceActionState } from "@/modules/broker-connections/connection-action-state";
 import { sealBinanceCredentials } from "@/modules/broker-connections/services/binance-credentials";
+import { BinanceConnectionConfigurationError } from "@/modules/broker-connections/services/binance-connection-validation";
 import { syncBinanceConnection } from "@/modules/broker-connections/services/binance-sync";
 
 const connectSchema = z.object({
@@ -20,8 +17,6 @@ const connectSchema = z.object({
 });
 
 const connectionIdSchema = z.string().cuid();
-
-class BinanceConfigurationError extends Error {}
 
 function actionError(error: unknown): string {
   if (error instanceof BinanceApiError) {
@@ -42,7 +37,9 @@ function actionError(error: unknown): string {
   if (error instanceof z.ZodError) {
     return "The server credential encryption key is invalid. Generate a Base64-encoded 32-byte ENCRYPTION_KEY and restart HODL.";
   }
-  if (error instanceof BinanceConfigurationError) return error.message;
+  if (error instanceof BinanceConnectionConfigurationError) {
+    return error.message;
+  }
   return "The Binance request could not be completed.";
 }
 
@@ -77,7 +74,7 @@ export async function connectBinance(
     where: {
       userId,
       action: {
-        in: ["BINANCE_CONNECTION_CREATED", "BINANCE_CONNECTION_FAILED"],
+        in: ["BINANCE_CREDENTIALS_SAVED", "BINANCE_CONNECTION_FAILED"],
       },
       createdAt: { gte: new Date(Date.now() - 5 * 60 * 1000) },
     },
@@ -89,34 +86,8 @@ export async function connectBinance(
     };
   }
 
+  let connectionId: string | undefined;
   try {
-    const client = new BinanceApiClient(
-      parsed.data,
-      getServerEnv().BINANCE_API_BASE_URL,
-    );
-    const [account, permissions] = await Promise.all([
-      client.getAccount(),
-      client.getApiRestrictions(),
-    ]);
-    if (!permissions.enableReading) {
-      throw new BinanceConfigurationError(
-        "Enable read access for this Binance API key.",
-      );
-    }
-    if (
-      permissions.enableSpotAndMarginTrading ||
-      permissions.enableWithdrawals
-    ) {
-      throw new BinanceConfigurationError(
-        "For safety, disable Spot & Margin Trading and Withdrawals on this key before connecting.",
-      );
-    }
-    if (!account.permissions.includes("SPOT")) {
-      throw new BinanceConfigurationError(
-        "This Binance account does not expose a Spot account.",
-      );
-    }
-
     const connection = await db.brokerConnection.upsert({
       where: {
         userId_broker_displayName: {
@@ -131,34 +102,25 @@ export async function connectBinance(
         displayName: "Binance Spot",
         status: "PENDING",
         encryptedCredentials: sealBinanceCredentials(parsed.data),
-        permissions: {
-          read: permissions.enableReading,
-          trade: permissions.enableSpotAndMarginTrading,
-          withdraw: permissions.enableWithdrawals,
-          ipRestricted: permissions.ipRestrict,
-        },
+        permissions: Prisma.JsonNull,
       },
       update: {
         status: "PENDING",
         encryptedCredentials: sealBinanceCredentials(parsed.data),
         syncCursor: Prisma.JsonNull,
         lastSuccessfulSyncAt: null,
-        permissions: {
-          read: permissions.enableReading,
-          trade: permissions.enableSpotAndMarginTrading,
-          withdraw: permissions.enableWithdrawals,
-          ipRestricted: permissions.ipRestrict,
-        },
+        permissions: Prisma.JsonNull,
         lastError: null,
       },
     });
+    connectionId = connection.id;
     await db.auditLog.create({
       data: {
         userId,
-        action: "BINANCE_CONNECTION_CREATED",
+        action: "BINANCE_CREDENTIALS_SAVED",
         entityType: "BrokerConnection",
         entityId: connection.id,
-        metadata: { accountType: account.accountType, readOnly: true },
+        metadata: { encrypted: true },
       },
     });
 
@@ -169,15 +131,39 @@ export async function connectBinance(
       message: `Binance connected: ${result.holdings} holdings and ${result.transactions} transactions synchronized.`,
     };
   } catch (error) {
+    const message = actionError(error);
+    if (connectionId) {
+      await db.$transaction([
+        db.brokerConnection.update({
+          where: { id: connectionId },
+          data: { status: "ERROR", lastError: message },
+        }),
+        db.auditLog.create({
+          data: {
+            userId,
+            action: "BINANCE_CONNECTION_FAILED",
+            entityType: "BrokerConnection",
+            entityId: connectionId,
+            metadata: { reason: message, credentialsRetained: true },
+          },
+        }),
+      ]);
+      refreshPortfolio();
+      return {
+        status: "error",
+        message: `API credentials were encrypted and saved. ${message} You can retry without entering them again.`,
+      };
+    }
+
     await db.auditLog.create({
       data: {
         userId,
         action: "BINANCE_CONNECTION_FAILED",
         entityType: "BrokerConnection",
-        metadata: { reason: actionError(error) },
+        metadata: { reason: message, credentialsRetained: false },
       },
     });
-    return { status: "error", message: actionError(error) };
+    return { status: "error", message };
   }
 }
 
@@ -199,6 +185,7 @@ export async function syncBinance(
       message: `Sync complete: ${result.holdings} holdings and ${result.transactions} new or updated transactions.`,
     };
   } catch (error) {
+    refreshPortfolio();
     return { status: "error", message: actionError(error) };
   }
 }

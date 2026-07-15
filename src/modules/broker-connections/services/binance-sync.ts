@@ -9,6 +9,10 @@ import {
   BinanceApiError,
 } from "@/modules/broker-connections/clients/binance-api-client";
 import { openBinanceCredentials } from "@/modules/broker-connections/services/binance-credentials";
+import {
+  BinanceConnectionConfigurationError,
+  validateBinanceConnection,
+} from "@/modules/broker-connections/services/binance-connection-validation";
 import { calculateAverageCost } from "@/modules/portfolio/services/performance";
 
 interface SyncCursor {
@@ -48,6 +52,9 @@ function safeError(error: unknown): string {
     }
     return error.message.slice(0, 300);
   }
+  if (error instanceof BinanceConnectionConfigurationError) {
+    return error.message;
+  }
   if (error instanceof Error && error.name === "TimeoutError") {
     return "Binance did not respond before the request timed out.";
   }
@@ -82,6 +89,22 @@ export async function syncBinanceConnection(
 
   try {
     const credentials = openBinanceCredentials(connection.encryptedCredentials);
+    const client = new BinanceApiClient(
+      credentials,
+      getServerEnv().BINANCE_API_BASE_URL,
+    );
+    const { permissions } = await validateBinanceConnection(client);
+    await db.brokerConnection.update({
+      where: { id: connection.id },
+      data: {
+        permissions: {
+          read: permissions.enableReading,
+          trade: permissions.enableSpotAndMarginTrading,
+          withdraw: permissions.enableWithdrawals,
+          ipRestricted: permissions.ipRestrict,
+        },
+      },
+    });
     const cursor = parseCursor(connection.syncCursor);
     const knownAssets = connection.accounts.flatMap((account) =>
       account.holdings.map((holding) => holding.asset.symbol),
@@ -91,10 +114,11 @@ export async function syncBinanceConnection(
           connection.lastSuccessfulSyncAt.getTime() - 24 * 60 * 60 * 1000,
         )
       : undefined;
-    const adapter = new BinanceAdapter(
-      new BinanceApiClient(credentials, getServerEnv().BINANCE_API_BASE_URL),
-      { since, knownAssets, tradeCursors: cursor.trades },
-    );
+    const adapter = new BinanceAdapter(client, {
+      since,
+      knownAssets,
+      tradeCursors: cursor.trades,
+    });
 
     const [accounts, holdings, transactions, balances, tradeCursors] =
       await Promise.all([
