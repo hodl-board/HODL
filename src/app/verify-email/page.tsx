@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { MailCheck } from "lucide-react";
+import { BrandMark } from "@/components/brand/brand-mark";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
+export const metadata: Metadata = { title: "Check your email" };
+
+export default function VerifyEmailPage() {
+  return (
+    <main className="flex min-h-screen items-center justify-center p-6">
+      <div className="w-full max-w-md space-y-6">
+        <BrandMark className="justify-center" />
+        <Card className="border-0 bg-card/80 shadow-2xl shadow-black/15 ring-border/80">
+          <CardHeader className="items-center text-center">
+            <span className="mb-3 grid size-11 place-items-center rounded-xl bg-primary/12 text-primary">
+              <MailCheck className="size-5" />
+            </span>
+            <CardTitle className="text-2xl">Check your email</CardTitle>
+            <CardDescription className="max-w-sm">
+              We sent a one-time HODL sign-in link. It expires in 15 minutes.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 text-center">
+            <p className="text-xs leading-5 text-muted-foreground">
+              If you do not see it, check spam or wait a minute before
+              requesting another.
+            </p>
+            <Button asChild variant="outline" className="h-10 w-full">
+              <Link href="/login">Back to sign in</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </main>
+  );
+}

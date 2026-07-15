@@ -199,7 +199,7 @@ export function MfaSettingsCard({
         <div>
           <CardTitle>Authenticator MFA</CardTitle>
           <CardDescription className="mt-1">
-            Require a time-based code after Google sign-in.
+            Require a time-based code after email or Google sign-in.
           </CardDescription>
         </div>
         <Badge

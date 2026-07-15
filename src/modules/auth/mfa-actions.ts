@@ -175,7 +175,7 @@ export async function verifyMfaChallengeAction(
   } catch {
     return {
       status: "error",
-      message: "Your session expired. Sign in with Google again.",
+      message: "Your session expired. Sign in again.",
     };
   }
   redirect(destination);

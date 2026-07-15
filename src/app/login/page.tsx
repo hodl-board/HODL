@@ -1,9 +1,11 @@
 import { LockKeyhole, ShieldCheck, Sparkles } from "lucide-react";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { EmailSignInForm } from "@/components/auth/email-sign-in-form";
 import { GoogleMark } from "@/components/auth/google-mark";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
 import {
   Card,
   CardContent,
@@ -12,27 +14,33 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { signInWithGoogle } from "@/modules/auth/actions";
+import { isEmailSignInConfigured } from "@/modules/auth/services/email-sign-in-config";
 import { isGoogleOAuthConfigured } from "@/modules/auth/services/google-oauth";
+import { safeMfaCallback } from "@/modules/auth/services/mfa-callback";
 
 const errorMessages: Record<string, string> = {
   AccessDenied: "Google could not verify this email address.",
   OAuthAccountNotLinked:
     "This email is already linked to another sign-in method.",
-  Configuration:
-    "Google sign-in is not configured on this server yet. Add the Google OAuth client ID and secret, then restart HODL.",
+  Configuration: "This sign-in method is not configured on this server yet.",
+  EmailSignin: "The sign-in email could not be sent. Please try again.",
+  Verification: "That email sign-in link is invalid or has expired.",
 };
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; callbackUrl?: string }>;
 }) {
-  const [session, { error }] = await Promise.all([auth(), searchParams]);
+  const [session, params] = await Promise.all([auth(), searchParams]);
   if (session?.user) redirect("/dashboard");
 
   const googleConfigured = isGoogleOAuthConfigured();
+  const emailConfigured = isEmailSignInConfigured();
+  const callbackUrl = safeMfaCallback(params.callbackUrl);
+  const { error } = params;
   const errorMessage = error
-    ? (errorMessages[error] ?? "Google sign-in could not be completed.")
+    ? (errorMessages[error] ?? "Sign-in could not be completed.")
     : null;
 
   return (
@@ -71,10 +79,10 @@ export default async function LoginPage({
             <div className="mb-6 lg:hidden">
               <BrandMark />
             </div>
-            <CardTitle className="text-2xl">Create your HODL account</CardTitle>
+            <CardTitle className="text-2xl">Sign in to HODL</CardTitle>
             <CardDescription>
-              Sign in with a verified Google account. Your HODL profile is
-              created automatically the first time.
+              Use a secure email link or your verified Google account. Your
+              profile is created automatically the first time.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -86,7 +94,18 @@ export default async function LoginPage({
                 {errorMessage}
               </p>
             )}
+            <EmailSignInForm
+              callbackUrl={callbackUrl}
+              disabled={!emailConfigured}
+            />
+            <div className="relative py-1">
+              <Separator />
+              <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-card px-3 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                or continue with
+              </span>
+            </div>
             <form action={signInWithGoogle}>
+              <input type="hidden" name="callbackUrl" value={callbackUrl} />
               <Button
                 type="submit"
                 variant="outline"
@@ -98,9 +117,15 @@ export default async function LoginPage({
               </Button>
             </form>
             <p className="text-center text-[11px] leading-5 text-muted-foreground">
-              HODL requests only your verified email, name, and profile image.
-              It does not request access to Gmail, Drive, or your Google data.
+              Email links are single-use. Google shares only your verified
+              email, name, and profile image—never Gmail or Drive access.
             </p>
+            {!emailConfigured && (
+              <p className="rounded-lg border border-amber-400/20 bg-amber-400/8 p-3 text-center text-[11px] leading-5 text-amber-200">
+                Email sign-in setup is required before email registration can
+                begin.
+              </p>
+            )}
             {!googleConfigured && (
               <p className="rounded-lg border border-amber-400/20 bg-amber-400/8 p-3 text-center text-[11px] leading-5 text-amber-200">
                 Google OAuth setup is required before registration can begin.

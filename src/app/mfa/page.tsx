@@ -59,7 +59,7 @@ export default async function MfaPage({
         </Card>
         <form action={signOutCurrentUser} className="text-center">
           <Button type="submit" variant="ghost" size="sm">
-            Use a different Google account
+            Use a different account
           </Button>
         </form>
       </div>

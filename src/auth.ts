@@ -1,17 +1,24 @@
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
+import Resend from "next-auth/providers/resend";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import type { AdapterUser } from "@auth/core/adapters";
 import { getDb, getLazyDb } from "@/lib/db";
+import { sendEmailSignInLink } from "@/modules/email/services/email-sign-in-link";
 import { sendWelcomeEmail } from "@/modules/email/services/welcome-email";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(getLazyDb()),
   trustHost: true,
   session: { strategy: "jwt", maxAge: 60 * 60 * 12 },
-  pages: { signIn: "/login", error: "/login" },
+  pages: {
+    signIn: "/login",
+    error: "/login",
+    verifyRequest: "/verify-email",
+  },
   providers: [
     Google({
+      allowDangerousEmailAccountLinking: true,
       authorization: {
         params: {
           prompt: "select_account",
@@ -23,7 +30,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return {
           id: profile.sub,
           name: profile.name,
-          email: profile.email,
+          email: profile.email.trim().toLowerCase(),
           image: profile.picture,
           emailVerified: profile.email_verified ? new Date() : null,
         };
@@ -34,14 +41,28 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return {};
       },
     }),
+    Resend({
+      apiKey: process.env.RESEND_API_KEY ?? "",
+      from: process.env.RESEND_FROM_EMAIL ?? "HODL <no-reply@hodlboard.com>",
+      maxAge: 15 * 60,
+      async sendVerificationRequest({ identifier, url, token, request }) {
+        await sendEmailSignInLink({
+          email: identifier,
+          signInUrl: url,
+          token,
+          request,
+        });
+      },
+    }),
   ],
   callbacks: {
     async signIn({ account, profile }) {
-      return (
-        account?.provider === "google" &&
-        profile?.email_verified === true &&
-        typeof profile.email === "string"
-      );
+      if (account?.provider === "google") {
+        return (
+          profile?.email_verified === true && typeof profile.email === "string"
+        );
+      }
+      return account?.provider === "resend";
     },
     authorized({ auth: session, request }) {
       const isApplicationRoute = [
@@ -75,7 +96,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           action: "USER_REGISTERED",
           entityType: "User",
           entityId: user.id,
-          metadata: { provider: "google" },
+          metadata: { source: "verified_identity" },
         },
       });
 

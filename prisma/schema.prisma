@@ -141,6 +141,16 @@ model VerificationToken {
   @@unique([identifier, token])
 }
 
+model EmailSignInRequest {
+  id        String   @id @default(cuid())
+  emailHash String
+  ipHash    String?
+  createdAt DateTime @default(now())
+
+  @@index([emailHash, createdAt])
+  @@index([ipHash, createdAt])
+}
+
 model BrokerConnection {
   id                   String              @id @default(cuid())
   userId               String
