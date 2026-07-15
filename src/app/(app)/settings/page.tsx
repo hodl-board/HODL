@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { AssetVisibilitySettings } from "@/components/settings/asset-visibility-settings";
+import { PortfolioPreferencesForm } from "@/components/settings/portfolio-preferences-form";
 import { MfaSettingsCard } from "@/components/settings/mfa-settings-card";
 import {
   Card,
@@ -10,13 +10,6 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getDb } from "@/lib/db";
 import { getMfaSettings } from "@/modules/auth/services/mfa-service";
@@ -28,7 +21,7 @@ export default async function SettingsPage() {
         getMfaSettings(session.user.id),
         getDb().user.findUnique({
           where: { id: session.user.id },
-          select: { hideSmallBalances: true },
+          select: { baseCurrency: true, hideSmallBalances: true },
         }),
       ])
     : [{ enabled: false, enabledAt: null, unusedRecoveryCodes: 0 }, null];
@@ -55,39 +48,9 @@ export default async function SettingsPage() {
                 Choose how HODL displays and calculates your portfolio.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-5">
-              <div className="grid gap-2">
-                <Label htmlFor="base-currency">Base currency</Label>
-                <Select defaultValue="USD">
-                  <SelectTrigger id="base-currency" className="max-w-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="USD">USD — US Dollar</SelectItem>
-                    <SelectItem value="HKD">HKD — Hong Kong Dollar</SelectItem>
-                    <SelectItem value="CNY">CNY — Chinese Yuan</SelectItem>
-                    <SelectItem value="USDT">USDT — Tether</SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-[11px] text-muted-foreground">
-                  All account values are converted to this currency using the
-                  latest available rate.
-                </p>
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="cost-method">Cost basis method</Label>
-                <Input
-                  id="cost-method"
-                  value="Average cost"
-                  readOnly
-                  className="max-w-xs"
-                />
-                <p className="text-[11px] text-muted-foreground">
-                  Buys include fees in cost basis; sell fees reduce realized
-                  proceeds.
-                </p>
-              </div>
-              <AssetVisibilitySettings
+            <CardContent>
+              <PortfolioPreferencesForm
+                baseCurrency={preferences?.baseCurrency ?? "USD"}
                 hideSmallBalances={preferences?.hideSmallBalances ?? false}
               />
             </CardContent>

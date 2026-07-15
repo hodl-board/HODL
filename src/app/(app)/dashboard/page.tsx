@@ -74,6 +74,7 @@ export default async function DashboardPage() {
       <LivePortfolioMetrics
         holdings={portfolio.holdings}
         realizedGain={portfolioSummary.realizedGain}
+        currency={portfolio.baseCurrency}
       />
 
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.65fr)]">
@@ -101,8 +102,12 @@ export default async function DashboardPage() {
             <LivePortfolioValue
               holdings={portfolio.holdings}
               realizedGain={portfolioSummary.realizedGain}
+              currency={portfolio.baseCurrency}
             />
-            <PerformanceChart data={portfolio.history} />
+            <PerformanceChart
+              data={portfolio.history}
+              currency={portfolio.baseCurrency}
+            />
           </CardContent>
         </Card>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
@@ -115,6 +120,7 @@ export default async function DashboardPage() {
               <AllocationChart
                 data={portfolio.assetAllocation}
                 total={portfolioSummary.totalValue}
+                currency={portfolio.baseCurrency}
               />
             </CardContent>
           </Card>
@@ -124,7 +130,10 @@ export default async function DashboardPage() {
               <CardDescription>Exposure by platform</CardDescription>
             </CardHeader>
             <CardContent>
-              <BrokerAllocation data={portfolio.brokerAllocation} />
+              <BrokerAllocation
+                data={portfolio.brokerAllocation}
+                currency={portfolio.baseCurrency}
+              />
             </CardContent>
           </Card>
         </div>

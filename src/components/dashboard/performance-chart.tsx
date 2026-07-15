@@ -8,13 +8,22 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { formatCurrency } from "@/lib/format";
-import type { PortfolioHistoryPoint } from "@/modules/portfolio/types";
+import type {
+  PortfolioHistoryPoint,
+  SupportedCurrency,
+} from "@/modules/portfolio/types";
 
 const chartConfig = {
   value: { label: "Portfolio value", color: "var(--color-primary)" },
 } satisfies ChartConfig;
 
-export function PerformanceChart({ data }: { data: PortfolioHistoryPoint[] }) {
+export function PerformanceChart({
+  data,
+  currency,
+}: {
+  data: PortfolioHistoryPoint[];
+  currency: SupportedCurrency;
+}) {
   if (data.length === 0) {
     return (
       <div className="grid h-[260px] place-items-center text-xs text-muted-foreground">
@@ -54,7 +63,9 @@ export function PerformanceChart({ data }: { data: PortfolioHistoryPoint[] }) {
           tickLine={false}
           width={54}
           domain={["auto", "auto"]}
-          tickFormatter={(value: number) => `$${Math.round(value / 1000)}k`}
+          tickFormatter={(value: number) =>
+            formatCurrency(value, currency, true)
+          }
         />
         <ChartTooltip
           cursor={{ stroke: "var(--color-primary)", strokeOpacity: 0.35 }}
@@ -63,7 +74,7 @@ export function PerformanceChart({ data }: { data: PortfolioHistoryPoint[] }) {
               indicator="line"
               formatter={(value) => (
                 <span className="font-mono font-medium">
-                  {formatCurrency(Number(value))}
+                  {formatCurrency(Number(value), currency)}
                 </span>
               )}
             />

@@ -6,6 +6,8 @@ import type {
 } from "@prisma/client";
 import { getDb } from "@/lib/db";
 import { requireCurrentUserId } from "@/modules/auth/services/current-user";
+import { convertCurrencyAmount } from "@/modules/currency/services/currency-rates";
+import { getLatestCurrencyRates } from "@/modules/currency/services/latest-currency-rates";
 import type {
   AllocationSlice,
   BrokerConnectionSummary,
@@ -86,7 +88,7 @@ function portfolioAssetType(
 export async function getPortfolioData() {
   const userId = await requireCurrentUserId();
   const db = getDb();
-  const [accounts, transactions, connections, snapshots, preferences] =
+  const [accounts, transactions, connections, snapshots, preferences, rates] =
     await Promise.all([
       db.investmentAccount.findMany({
         where: { userId, isActive: true },
@@ -115,15 +117,23 @@ export async function getPortfolioData() {
       }),
       db.user.findUnique({
         where: { id: userId },
-        select: { hideSmallBalances: true },
+        select: { baseCurrency: true, hideSmallBalances: true },
       }),
+      getLatestCurrencyRates(),
     ]);
+
+  const baseCurrency = preferences?.baseCurrency ?? "USD";
+  const convert = (
+    amount: number,
+    from: PortfolioHolding["currency"],
+    to: PortfolioHolding["currency"] = baseCurrency,
+  ) => convertCurrencyAmount(amount, from, to, rates);
 
   const holdings: PortfolioHolding[] = accounts.flatMap((account) =>
     account.holdings
       .filter((holding) =>
         isHoldingVisible(
-          Number(holding.marketValue),
+          convert(Number(holding.marketValue), holding.currency, "USD"),
           preferences?.hideSmallBalances ?? false,
         ),
       )
@@ -134,17 +144,19 @@ export async function getPortfolioData() {
         assetType: portfolioAssetType(holding.asset.type),
         quantity: Number(holding.quantity),
         averageCost:
-          holding.averageCost === null ? null : Number(holding.averageCost),
-        marketPrice: Number(holding.marketPrice),
-        marketValue: Number(holding.marketValue),
+          holding.averageCost === null
+            ? null
+            : convert(Number(holding.averageCost), holding.currency),
+        marketPrice: convert(Number(holding.marketPrice), holding.currency),
+        marketValue: convert(Number(holding.marketValue), holding.currency),
         unrealizedGain:
           holding.unrealizedGain === null
             ? null
-            : Number(holding.unrealizedGain),
+            : convert(Number(holding.unrealizedGain), holding.currency),
         dailyChange: Number(holding.dailyChange),
         broker: brokerName(account.brokerConnection.broker),
         account: account.name,
-        currency: holding.currency,
+        currency: baseCurrency,
         lastUpdated: holding.sourceUpdatedAt.toISOString(),
       })),
   );
@@ -168,10 +180,10 @@ export async function getPortfolioData() {
                   : transaction.type === "DIVIDEND"
                     ? "Dividend"
                     : "Other",
-      amount: Number(transaction.grossAmount),
+      amount: convert(Number(transaction.grossAmount), transaction.currency),
       quantity:
         transaction.quantity === null ? null : Number(transaction.quantity),
-      currency: transaction.currency,
+      currency: baseCurrency,
       broker: brokerName(transaction.account.brokerConnection.broker),
       occurredAt: transaction.occurredAt.toISOString(),
     }),
@@ -210,7 +222,7 @@ export async function getPortfolioData() {
     const accountsOnDate = historyByDate.get(date) ?? new Map<string, number>();
     accountsOnDate.set(
       snapshot.accountId || "portfolio",
-      Number(snapshot.totalValue),
+      convert(Number(snapshot.totalValue), snapshot.currency),
     );
     historyByDate.set(date, accountsOnDate);
   }
@@ -230,6 +242,11 @@ export async function getPortfolioData() {
       .sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
 
   return {
+    baseCurrency,
+    exchangeRates: {
+      asOf: rates.asOf,
+      source: rates.source,
+    },
     summary: {
       totalValue,
       dailyGain,
@@ -256,12 +273,16 @@ export async function getPortfolioData() {
       value: account.holdings
         .filter((holding) =>
           isHoldingVisible(
-            Number(holding.marketValue),
+            convert(Number(holding.marketValue), holding.currency, "USD"),
             preferences?.hideSmallBalances ?? false,
           ),
         )
-        .reduce((sum, holding) => sum + Number(holding.marketValue), 0),
-      currency: account.currency,
+        .reduce(
+          (sum, holding) =>
+            sum + convert(Number(holding.marketValue), holding.currency),
+          0,
+        ),
+      currency: baseCurrency,
     })),
     lastSyncAt,
     lastSyncLabel: relativeTime(lastSyncAt),

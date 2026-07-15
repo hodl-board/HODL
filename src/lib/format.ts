@@ -3,9 +3,17 @@ export function formatCurrency(
   currency = "USD",
   compact = false,
 ): string {
+  if (currency === "USDT") {
+    const formatted = new Intl.NumberFormat("en-US", {
+      notation: compact ? "compact" : "standard",
+      minimumFractionDigits: compact ? 0 : 2,
+      maximumFractionDigits: compact ? 1 : 2,
+    }).format(value);
+    return `${formatted} USDT`;
+  }
   return new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: currency === "USDT" ? "USD" : currency,
+    currency,
     notation: compact ? "compact" : "standard",
     minimumFractionDigits: compact ? 0 : 2,
     maximumFractionDigits: compact ? 1 : 2,

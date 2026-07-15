@@ -5,9 +5,10 @@ import { MetricCard } from "@/components/dashboard/metric-card";
 import { useOkxLiveHoldings } from "@/components/market-prices/okx-live-price-provider";
 import { formatCurrency, formatPercent } from "@/lib/format";
 import type { PortfolioHolding } from "@/modules/portfolio/types";
+import type { SupportedCurrency } from "@/modules/portfolio/types";
 
-function signedCurrency(value: number): string {
-  const formatted = formatCurrency(value);
+function signedCurrency(value: number, currency: SupportedCurrency): string {
+  const formatted = formatCurrency(value, currency);
   return value > 0 ? `+${formatted}` : formatted;
 }
 
@@ -31,9 +32,11 @@ function portfolioMetrics(holdings: PortfolioHolding[]) {
 export function LivePortfolioMetrics({
   holdings,
   realizedGain,
+  currency,
 }: {
   holdings: PortfolioHolding[];
   realizedGain: number;
+  currency: SupportedCurrency;
 }) {
   const liveHoldings = useOkxLiveHoldings(holdings);
   const { totalValue, dailyGain, unrealizedGain } =
@@ -52,29 +55,29 @@ export function LivePortfolioMetrics({
       <MetricCard
         featured
         label="Total portfolio value"
-        value={formatCurrency(totalValue)}
+        value={formatCurrency(totalValue, currency)}
         change={formatPercent(dailyRate)}
         helper="today"
         icon={WalletCards}
       />
       <MetricCard
         label="Daily gain"
-        value={signedCurrency(dailyGain)}
+        value={signedCurrency(dailyGain, currency)}
         change={formatPercent(dailyRate)}
         helper="vs. yesterday"
         icon={TrendingUp}
       />
       <MetricCard
         label="Total gain"
-        value={signedCurrency(totalGain)}
+        value={signedCurrency(totalGain, currency)}
         change={formatPercent(totalRate)}
         helper="all time"
         icon={CircleDollarSign}
       />
       <MetricCard
         label="Unrealized gain"
-        value={signedCurrency(unrealizedGain)}
-        helper={`${formatCurrency(realizedGain)} realized`}
+        value={signedCurrency(unrealizedGain, currency)}
+        helper={`${formatCurrency(realizedGain, currency)} realized`}
         icon={Coins}
       />
     </section>
@@ -84,9 +87,11 @@ export function LivePortfolioMetrics({
 export function LivePortfolioValue({
   holdings,
   realizedGain,
+  currency,
 }: {
   holdings: PortfolioHolding[];
   realizedGain: number;
+  currency: SupportedCurrency;
 }) {
   const liveHoldings = useOkxLiveHoldings(holdings);
   const { totalValue, unrealizedGain } = portfolioMetrics(liveHoldings);
@@ -97,10 +102,10 @@ export function LivePortfolioValue({
   return (
     <div className="mb-1 flex items-end gap-3">
       <p className="font-mono text-xl font-semibold tabular-nums">
-        {formatCurrency(totalValue)}
+        {formatCurrency(totalValue, currency)}
       </p>
       <p className="mb-0.5 text-xs text-emerald-400">
-        {formatCurrency(totalGain)} · {formatPercent(totalRate)}
+        {formatCurrency(totalGain, currency)} · {formatPercent(totalRate)}
       </p>
     </div>
   );

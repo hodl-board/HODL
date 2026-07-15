@@ -68,21 +68,23 @@ export function parseOkxTickerPush(raw: string): OkxLivePrice | null {
 export function applyOkxLivePrices(
   holdings: PortfolioHolding[],
   prices: ReadonlyMap<string, OkxLivePrice>,
+  usdToBaseRate = 1,
 ): PortfolioHolding[] {
   return holdings.map((holding) => {
     if (holding.broker !== "OKX") return holding;
     const quote = prices.get(holding.symbol);
     if (!quote) return holding;
 
-    const marketValue = holding.quantity * quote.price;
+    const marketPrice = quote.price * usdToBaseRate;
+    const marketValue = holding.quantity * marketPrice;
     return {
       ...holding,
-      marketPrice: quote.price,
+      marketPrice,
       marketValue,
       unrealizedGain:
         holding.averageCost === null
           ? null
-          : holding.quantity * (quote.price - holding.averageCost),
+          : holding.quantity * (marketPrice - holding.averageCost),
       dailyChange: quote.dailyChange,
       lastUpdated: quote.updatedAt,
     };

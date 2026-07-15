@@ -8,14 +8,19 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { formatCurrency } from "@/lib/format";
-import type { AllocationSlice } from "@/modules/portfolio/types";
+import type {
+  AllocationSlice,
+  SupportedCurrency,
+} from "@/modules/portfolio/types";
 
 export function AllocationChart({
   data,
   total,
+  currency,
 }: {
   data: AllocationSlice[];
   total: number;
+  currency: SupportedCurrency;
 }) {
   if (data.length === 0 || total <= 0) {
     return (
@@ -47,7 +52,7 @@ export function AllocationChart({
                   <div className="flex min-w-28 items-center justify-between gap-4">
                     <span className="text-muted-foreground">{name}</span>
                     <span className="font-mono">
-                      {formatCurrency(Number(value), "USD", true)}
+                      {formatCurrency(Number(value), currency, true)}
                     </span>
                   </div>
                 )}
@@ -81,7 +86,7 @@ export function AllocationChart({
             textAnchor="middle"
             className="fill-foreground text-[12px] font-semibold"
           >
-            {formatCurrency(total, "USD", true)}
+            {formatCurrency(total, currency, true)}
           </text>
         </PieChart>
       </ChartContainer>

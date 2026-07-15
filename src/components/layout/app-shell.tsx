@@ -1,4 +1,5 @@
-import { Bell, ChevronDown, LogOut, Search } from "lucide-react";
+import Link from "next/link";
+import { Bell, Check, ChevronDown, LogOut, Search } from "lucide-react";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { BinanceOnlineSync } from "@/components/connections/binance-online-sync";
 import { OkxOnlineSync } from "@/components/connections/okx-online-sync";
@@ -11,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { signOutCurrentUser } from "@/modules/auth/actions";
+import type { SupportedCurrency } from "@/modules/portfolio/types";
 
 interface ShellUser {
   id: string;
@@ -35,16 +37,22 @@ export function AppShell({
   user,
   loginSessionId,
   isAdmin,
+  baseCurrency,
+  exchangeRateAsOf,
+  usdToBaseRate,
 }: {
   children: React.ReactNode;
   user: ShellUser;
   loginSessionId: string;
   isAdmin: boolean;
+  baseCurrency: SupportedCurrency;
+  exchangeRateAsOf: string;
+  usdToBaseRate: number;
 }) {
   const initials = getInitials(user);
 
   return (
-    <OkxLivePriceProvider>
+    <OkxLivePriceProvider usdToBaseRate={usdToBaseRate}>
       <div className="min-h-screen bg-background">
         <BinanceOnlineSync userId={user.id} loginSessionId={loginSessionId} />
         <OkxOnlineSync userId={user.id} loginSessionId={loginSessionId} />
@@ -109,17 +117,29 @@ export function AppShell({
             </div>
             <div className="ml-auto flex items-center gap-2">
               <Button
+                asChild
                 variant="outline"
                 size="sm"
                 className="hidden border-border/70 bg-card/40 text-xs sm:flex"
               >
-                USD <ChevronDown className="size-3" />
+                <Link
+                  href="/settings"
+                  title={`Reference rates as of ${exchangeRateAsOf}`}
+                >
+                  {baseCurrency} <ChevronDown className="size-3" />
+                </Link>
               </Button>
-              <Button variant="ghost" size="icon" className="relative size-9">
+              <span
+                role="status"
+                title="All notifications read"
+                className="relative inline-flex size-9 items-center justify-center rounded-md text-muted-foreground"
+              >
                 <Bell className="size-4" />
-                <span className="absolute right-2 top-2 size-1.5 rounded-full bg-primary" />
-                <span className="sr-only">Notifications</span>
-              </Button>
+                <span className="absolute bottom-1.5 right-1.5 grid size-3 place-items-center rounded-full bg-emerald-500 text-white ring-2 ring-background">
+                  <Check className="size-2" strokeWidth={3} />
+                </span>
+                <span className="sr-only">All notifications read</span>
+              </span>
               <Avatar className="size-8 lg:hidden">
                 {user.image ? (
                   <AvatarImage

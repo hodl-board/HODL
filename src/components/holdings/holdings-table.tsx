@@ -269,7 +269,7 @@ export function HoldingsTable({
                     : "Unavailable"}
                 </TableCell>
                 <TableCell className="text-right font-mono text-xs font-medium tabular-nums">
-                  {formatCurrency(holding.marketValue)}
+                  {formatCurrency(holding.marketValue, holding.currency)}
                 </TableCell>
                 <TableCell
                   className={cn(
@@ -282,7 +282,7 @@ export function HoldingsTable({
                   <p>
                     {holding.unrealizedGain === null
                       ? "—"
-                      : `${holding.unrealizedGain >= 0 ? "+" : ""}${formatCurrency(holding.unrealizedGain)}`}
+                      : `${holding.unrealizedGain >= 0 ? "+" : ""}${formatCurrency(holding.unrealizedGain, holding.currency)}`}
                   </p>
                   <p className="text-[10px] opacity-80">
                     {gainPercent === null

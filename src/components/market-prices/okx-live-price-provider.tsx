@@ -12,17 +12,21 @@ import type { PortfolioHolding } from "@/modules/portfolio/types";
 interface OkxLivePriceContextValue {
   prices: ReadonlyMap<string, OkxLivePrice>;
   status: OkxLiveStreamStatus;
+  usdToBaseRate: number;
 }
 
 const OkxLivePriceContext = createContext<OkxLivePriceContextValue>({
   prices: new Map(),
   status: "connecting",
+  usdToBaseRate: 1,
 });
 
 export function OkxLivePriceProvider({
   children,
+  usdToBaseRate,
 }: {
   children: React.ReactNode;
+  usdToBaseRate: number;
 }) {
   const [prices, setPrices] = useState<Map<string, OkxLivePrice>>(new Map());
   const [status, setStatus] = useState<OkxLiveStreamStatus>("connecting");
@@ -52,7 +56,10 @@ export function OkxLivePriceProvider({
     return () => source.close();
   }, []);
 
-  const value = useMemo(() => ({ prices, status }), [prices, status]);
+  const value = useMemo(
+    () => ({ prices, status, usdToBaseRate }),
+    [prices, status, usdToBaseRate],
+  );
   return (
     <OkxLivePriceContext.Provider value={value}>
       {children}
@@ -63,10 +70,10 @@ export function OkxLivePriceProvider({
 export function useOkxLiveHoldings(
   holdings: PortfolioHolding[],
 ): PortfolioHolding[] {
-  const { prices } = useContext(OkxLivePriceContext);
+  const { prices, usdToBaseRate } = useContext(OkxLivePriceContext);
   return useMemo(
-    () => applyOkxLivePrices(holdings, prices),
-    [holdings, prices],
+    () => applyOkxLivePrices(holdings, prices, usdToBaseRate),
+    [holdings, prices, usdToBaseRate],
   );
 }
 

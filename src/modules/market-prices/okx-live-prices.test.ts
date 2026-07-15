@@ -83,4 +83,34 @@ describe("OKX live prices", () => {
       parseOkxTickerPush(JSON.stringify({ event: "subscribe" })),
     ).toBeNull();
   });
+
+  it("converts live USDT quotes into the selected base currency", () => {
+    const quote: OkxLivePrice = {
+      symbol: "BTC",
+      instrument: "BTC-USDT",
+      price: 105,
+      dailyChange: 0.05,
+      updatedAt: "2026-07-15T00:00:01.000Z",
+    };
+    const hkdHolding = {
+      ...holding,
+      averageCost: 90 * 7.8,
+      marketPrice: 100 * 7.8,
+      marketValue: 200 * 7.8,
+      unrealizedGain: 20 * 7.8,
+      currency: "HKD" as const,
+    };
+
+    const [result] = applyOkxLivePrices(
+      [hkdHolding],
+      new Map([["BTC", quote]]),
+      7.8,
+    );
+    expect(result).toMatchObject({
+      marketPrice: 819,
+      marketValue: 1638,
+      unrealizedGain: 234,
+      currency: "HKD",
+    });
+  });
 });

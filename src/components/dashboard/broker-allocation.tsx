@@ -1,7 +1,16 @@
-import type { AllocationSlice } from "@/modules/portfolio/types";
+import type {
+  AllocationSlice,
+  SupportedCurrency,
+} from "@/modules/portfolio/types";
 import { formatCurrency } from "@/lib/format";
 
-export function BrokerAllocation({ data }: { data: AllocationSlice[] }) {
+export function BrokerAllocation({
+  data,
+  currency,
+}: {
+  data: AllocationSlice[];
+  currency: SupportedCurrency;
+}) {
   const total = data.reduce((sum, item) => sum + item.value, 0);
   if (data.length === 0 || total <= 0) {
     return (
@@ -34,7 +43,7 @@ export function BrokerAllocation({ data }: { data: AllocationSlice[] }) {
               {item.name}
             </span>
             <span className="font-mono text-xs tabular-nums">
-              {formatCurrency(item.value)}
+              {formatCurrency(item.value, currency)}
             </span>
           </div>
         ))}
