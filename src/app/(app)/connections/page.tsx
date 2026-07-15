@@ -20,6 +20,8 @@ export default async function ConnectionsPage() {
         <p>
           HODL never requests trading or withdrawal permissions. Credentials are
           encrypted before they are stored and are never sent to the browser.
+          Binance sync runs once after sign-in and every 15 minutes while this
+          app is visible and online.
         </p>
       </div>
       <BinanceConnectionCard connection={binance} />

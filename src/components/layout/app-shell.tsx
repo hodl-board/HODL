@@ -1,5 +1,6 @@
 import { Bell, ChevronDown, LogOut, Search } from "lucide-react";
 import { BrandMark } from "@/components/brand/brand-mark";
+import { BinanceOnlineSync } from "@/components/connections/binance-online-sync";
 import { MobileNavigation } from "@/components/layout/mobile-navigation";
 import { Navigation, PortfolioNavBadge } from "@/components/layout/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -9,6 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { signOutCurrentUser } from "@/modules/auth/actions";
 
 interface ShellUser {
+  id: string;
   name?: string | null;
   email?: string | null;
   image?: string | null;
@@ -28,14 +30,17 @@ function getInitials(user: ShellUser) {
 export function AppShell({
   children,
   user,
+  loginSessionId,
 }: {
   children: React.ReactNode;
   user: ShellUser;
+  loginSessionId: string;
 }) {
   const initials = getInitials(user);
 
   return (
     <div className="min-h-screen bg-background">
+      <BinanceOnlineSync userId={user.id} loginSessionId={loginSessionId} />
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-border/70 bg-sidebar/80 px-4 py-5 backdrop-blur-xl lg:flex lg:flex-col">
         <BrandMark className="px-2" />
         <div className="mt-8">

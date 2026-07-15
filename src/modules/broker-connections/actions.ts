@@ -9,6 +9,10 @@ import { BinanceApiError } from "@/modules/broker-connections/clients/binance-ap
 import type { BinanceActionState } from "@/modules/broker-connections/connection-action-state";
 import { sealBinanceCredentials } from "@/modules/broker-connections/services/binance-credentials";
 import { BinanceConnectionConfigurationError } from "@/modules/broker-connections/services/binance-connection-validation";
+import {
+  ONLINE_SYNC_SERVER_COOLDOWN_MS,
+  RUNNING_SYNC_STALE_AFTER_MS,
+} from "@/modules/broker-connections/online-sync-policy";
 import { syncBinanceConnection } from "@/modules/broker-connections/services/binance-sync";
 
 const connectSchema = z.object({
@@ -187,6 +191,48 @@ export async function syncBinance(
   } catch (error) {
     refreshPortfolio();
     return { status: "error", message: actionError(error) };
+  }
+}
+
+export async function syncCurrentUserBinance(): Promise<void> {
+  const userId = await requireCurrentUserId();
+  const db = getDb();
+  const connection = await db.brokerConnection.findFirst({
+    where: {
+      userId,
+      broker: "BINANCE",
+      status: { not: "DISCONNECTED" },
+      encryptedCredentials: { not: null },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!connection) return;
+
+  const now = Date.now();
+  if (
+    connection.lastSyncAt &&
+    now - connection.lastSyncAt.getTime() < ONLINE_SYNC_SERVER_COOLDOWN_MS
+  ) {
+    return;
+  }
+
+  const runningJob = await db.syncJob.findFirst({
+    where: {
+      brokerConnectionId: connection.id,
+      status: "RUNNING",
+      startedAt: {
+        gte: new Date(now - RUNNING_SYNC_STALE_AFTER_MS),
+      },
+    },
+    select: { id: true },
+  });
+  if (runningJob) return;
+
+  try {
+    await syncBinanceConnection(userId, connection.id);
+    refreshPortfolio();
+  } catch {
+    // The sync service records the failure and the next online interval retries.
   }
 }
 

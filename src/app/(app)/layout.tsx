@@ -9,5 +9,9 @@ export default async function ApplicationLayout({
 }) {
   const session = await auth();
   if (!session?.user) redirect("/login");
-  return <AppShell user={session.user}>{children}</AppShell>;
+  return (
+    <AppShell user={session.user} loginSessionId={session.loginSessionId}>
+      {children}
+    </AppShell>
+  );
 }

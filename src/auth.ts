@@ -60,6 +60,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
     session({ session, token }) {
       if (session.user && token.sub) session.user.id = token.sub;
+      session.loginSessionId = String(token.jti ?? token.iat ?? token.sub);
       return session;
     },
   },
