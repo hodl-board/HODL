@@ -32,13 +32,7 @@ export function PortfolioPreferencesForm({
   );
 
   return (
-    <form action={action} className="space-y-5">
-      <input type="hidden" name="baseCurrency" value={currency} />
-      <input
-        type="hidden"
-        name="hideSmallBalances"
-        value={hideSmall ? "true" : "false"}
-      />
+    <div className="space-y-5">
       <div className="grid gap-2">
         <Label htmlFor="base-currency">Base currency</Label>
         <Select
@@ -101,11 +95,21 @@ export function PortfolioPreferencesForm({
         >
           {state.message || "Negative-value positions are always hidden."}
         </p>
-        <Button type="submit" size="sm" disabled={pending}>
-          {pending ? <LoaderCircle className="size-3.5 animate-spin" /> : null}
-          Save changes
-        </Button>
+        <form action={action}>
+          <input type="hidden" name="baseCurrency" value={currency} />
+          <input
+            type="hidden"
+            name="hideSmallBalances"
+            value={hideSmall ? "true" : "false"}
+          />
+          <Button type="submit" size="sm" disabled={pending}>
+            {pending ? (
+              <LoaderCircle className="size-3.5 animate-spin" />
+            ) : null}
+            Save changes
+          </Button>
+        </form>
       </div>
-    </form>
+    </div>
   );
 }
