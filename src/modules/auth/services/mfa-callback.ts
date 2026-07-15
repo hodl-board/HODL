@@ -9,17 +9,25 @@ const ALLOWED_MFA_CALLBACKS = [
 ];
 
 export function safeMfaCallback(value: unknown): string {
-  if (
-    typeof value !== "string" ||
-    !value.startsWith("/") ||
-    value.startsWith("//")
-  ) {
-    return "/dashboard";
+  if (typeof value !== "string") return "/dashboard";
+
+  let candidate = value;
+  if (!candidate.startsWith("/") || candidate.startsWith("//")) {
+    try {
+      const callback = new URL(candidate);
+      const application = new URL(
+        process.env.AUTH_URL ?? "http://localhost:3000",
+      );
+      if (callback.origin !== application.origin) return "/dashboard";
+      candidate = `${callback.pathname}${callback.search}${callback.hash}`;
+    } catch {
+      return "/dashboard";
+    }
   }
-  const path = value.split(/[?#]/, 1)[0];
+  const path = candidate.split(/[?#]/, 1)[0];
   return ALLOWED_MFA_CALLBACKS.some(
     (allowed) => path === allowed || path?.startsWith(`${allowed}/`),
   )
-    ? value
+    ? candidate
     : "/dashboard";
 }
