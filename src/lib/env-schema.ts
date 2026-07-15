@@ -13,6 +13,12 @@ const encryptionKeySchema = z
     },
   );
 
+const optionalEnvValue = <T extends z.ZodType>(schema: T) =>
+  z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    schema.optional(),
+  );
+
 export const serverEnvSchema = z.object({
   DATABASE_URL: z.string().url(),
   AUTH_SECRET: z.string().min(32),
@@ -21,10 +27,20 @@ export const serverEnvSchema = z.object({
   AUTH_GOOGLE_SECRET: z.string().min(1).optional(),
   ENCRYPTION_KEY: encryptionKeySchema,
   BINANCE_API_BASE_URL: z.string().url().default("https://api.binance.com"),
+  OKX_API_BASE_URL: z.string().url().default("https://www.okx.com"),
+  OKX_PUBLIC_WS_URL: z
+    .string()
+    .url()
+    .default("wss://ws.okx.com:8443/ws/v5/public"),
   SCHWAB_API_BASE_URL: z.string().url().default("https://api.schwabapi.com"),
   SCHWAB_CLIENT_ID: z.string().optional(),
   SCHWAB_CLIENT_SECRET: z.string().optional(),
   SCHWAB_CALLBACK_URL: z.string().url().optional(),
+  FINNHUB_API_KEY: z.string().min(1).optional(),
+  FINNHUB_API_BASE_URL: z.string().url().default("https://finnhub.io/api/v1"),
+  RESEND_API_KEY: optionalEnvValue(z.string().startsWith("re_")),
+  RESEND_FROM_EMAIL: optionalEnvValue(z.string().min(3)),
+  RESEND_REPLY_TO_EMAIL: optionalEnvValue(z.string().email()),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

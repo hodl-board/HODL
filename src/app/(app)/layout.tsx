@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { AppShell } from "@/components/layout/app-shell";
+import { isMfaRequiredForSession } from "@/modules/auth/services/current-user";
 
 export default async function ApplicationLayout({
   children,
@@ -9,6 +10,14 @@ export default async function ApplicationLayout({
 }) {
   const session = await auth();
   if (!session?.user) redirect("/login");
+  if (
+    await isMfaRequiredForSession({
+      userId: session.user.id,
+      loginSessionId: session.loginSessionId,
+    })
+  ) {
+    redirect("/mfa?callbackUrl=/dashboard");
+  }
   return (
     <AppShell user={session.user} loginSessionId={session.loginSessionId}>
       {children}

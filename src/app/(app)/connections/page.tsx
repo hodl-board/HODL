@@ -1,9 +1,13 @@
 import { Info } from "lucide-react";
 import { BinanceConnectionCard } from "@/components/connections/binance-connection-card";
+import { FirstradeConnectionCard } from "@/components/connections/firstrade-connection-card";
+import { OkxConnectionCard } from "@/components/connections/okx-connection-card";
 import { SchwabConnectionCard } from "@/components/connections/schwab-connection-card";
 import { isSchwabOAuthConfigured } from "@/modules/broker-connections/services/schwab-oauth-config";
 import {
   getBinanceConnection,
+  getFirstradeConnection,
+  getOkxConnection,
   getSchwabConnection,
 } from "@/modules/portfolio/data/portfolio-dal";
 
@@ -22,9 +26,11 @@ export default async function ConnectionsPage({
 }: {
   searchParams: Promise<{ schwab?: string }>;
 }) {
-  const [binance, schwab, params] = await Promise.all([
+  const [binance, okx, schwab, firstrade, params] = await Promise.all([
     getBinanceConnection(),
+    getOkxConnection(),
     getSchwabConnection(),
+    getFirstradeConnection(),
     searchParams,
   ]);
   const schwabNotice = params.schwab ? schwabNotices[params.schwab] : undefined;
@@ -44,16 +50,20 @@ export default async function ConnectionsPage({
         <p>
           HODL never requests trading or withdrawal permissions. Credentials are
           encrypted before they are stored and are never sent to the browser.
-          Binance sync runs once after sign-in and every 15 minutes while this
-          app is visible and online.
+          Binance and OKX sync once after sign-in and every 15 minutes while
+          this app is visible and online.
         </p>
       </div>
-      <BinanceConnectionCard connection={binance} />
-      <SchwabConnectionCard
-        configured={isSchwabOAuthConfigured()}
-        connection={schwab}
-        notice={schwabNotice}
-      />
+      <div className="grid items-stretch gap-4 lg:grid-cols-2 [&>[data-slot=card]]:h-full [&>[data-slot=card]]:max-w-none [&>[data-slot=card]>[data-slot=card-footer]]:mt-auto">
+        <BinanceConnectionCard connection={binance} />
+        <OkxConnectionCard connection={okx} />
+        <SchwabConnectionCard
+          configured={isSchwabOAuthConfigured()}
+          connection={schwab}
+          notice={schwabNotice}
+        />
+        <FirstradeConnectionCard connection={firstrade} />
+      </div>
     </div>
   );
 }

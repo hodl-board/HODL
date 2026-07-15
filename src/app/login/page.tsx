@@ -50,8 +50,8 @@ export default async function LoginPage({
             <span className="text-primary">Finally together.</span>
           </h1>
           <p className="mt-6 max-w-md text-base leading-7 text-muted-foreground">
-            Track Binance, Schwab, and Firstrade holdings without spreadsheets
-            or fragmented dashboards.
+            Track Binance, OKX, Schwab, and Firstrade holdings without
+            spreadsheets or fragmented dashboards.
           </p>
         </div>
         <div className="flex gap-8 text-xs text-muted-foreground">

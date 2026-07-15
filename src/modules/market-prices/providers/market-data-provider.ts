@@ -7,6 +7,7 @@ export interface MarketQuote {
   symbol: string;
   assetType: InvestmentAssetType;
   price: number;
+  dailyChange: number;
   currency: SupportedCurrency;
   capturedAt: Date;
 }

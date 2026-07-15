@@ -7,3 +7,10 @@ export const initialBinanceActionState: BinanceActionState = {
   status: "idle",
   message: "",
 };
+
+export type OkxActionState = BinanceActionState;
+
+export const initialOkxActionState: OkxActionState = {
+  status: "idle",
+  message: "",
+};

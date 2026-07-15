@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "lucide-react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 export function BrandMark({
@@ -10,9 +10,14 @@ export function BrandMark({
 }) {
   return (
     <div className={cn("flex items-center gap-2.5", className)}>
-      <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground shadow-[0_0_24px_-7px_var(--primary)]">
-        <ArrowUpRight className="size-5 stroke-[2.5]" />
-      </span>
+      <Image
+        src="/hodl-logo.png"
+        alt={compact ? "HODL" : ""}
+        width={512}
+        height={512}
+        loading="eager"
+        className="size-9 shrink-0 rounded-xl border border-white/10 object-cover shadow-sm"
+      />
       {!compact && (
         <span className="text-base font-semibold tracking-[0.18em] text-foreground">
           HODL

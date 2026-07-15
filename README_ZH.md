@@ -1,6 +1,6 @@
 # HODL
 
-HODL 是一个可自行部署的个人投资组合管理面板，用于统一查看 Binance、Charles Schwab 和 Firstrade 账户中的资产。首个版本有意采用只读模式：系统会标准化持仓与交易数据，将资产价值换算为用户选择的基础货币，并计算投资组合表现，但不会执行任何交易。
+HODL 是一个可自行部署的个人投资组合管理面板，用于统一查看 Binance、OKX、Charles Schwab 和 Firstrade 账户中的资产。首个版本有意采用只读模式：系统会标准化持仓与交易数据，将资产价值换算为用户选择的基础货币，并计算投资组合表现，但不会执行任何交易。
 
 本仓库包含可运行的应用基础：数据库驱动的仪表盘、标准化的 PostgreSQL 数据结构、基于 Auth.js 的 Google 自动注册与登录、真实只读 Binance 现货集成、券商与市场数据接口、财务计算服务、CSV 校验、Docker 部署配置和单元测试。
 
@@ -14,11 +14,13 @@ HODL 是一个可自行部署的个人投资组合管理面板，用于统一查
 - 登录、仪表盘、持仓、交易、账户、连接、导入和设置页面
 - 覆盖用户、券商连接、投资账户、资产、持仓、交易、投资组合快照、市场价格、汇率、同步任务、导入文件和审计日志的 Prisma 数据模型
 - 真实 Binance 现货 HMAC 集成，包括凭证加密、只读权限强制校验、服务器时间同步、余额、USDT 估值、24 小时涨跌、交易分页，以及按 90 天窗口分页获取充值和提现历史
+- 真实 OKX 只读账户集成，以及一条由服务器共享的公共行情 WebSocket；服务器合并所有在线用户实际持有的币种，每秒向页面推送一次最新价格，不会每秒写数据库
 - 仪表盘、持仓、交易、账户、连接状态和投资组合快照全部按当前登录用户读取数据库；运行时页面不使用演示或模拟资产数据
 - Schwab OAuth 授权码流程、CSRF state 校验、Token 加密存储，以及用于账户同步的统一 `BrokerAdapter` 框架
 - 可替换的汇率提供商和市场数据提供商接口
 - 用于加密券商 API Key 和 OAuth Token 的 AES-256-GCM 工具
 - Auth.js Google OAuth 登录、首次登录自动创建用户、用户与 Google 账号关系持久化、Google 邮箱验证、无状态会话、CSRF 防护、Proxy 路由预检查，以及受保护布局中的第二层会话校验
+- 可选的 TOTP 双因素认证：支持扫码、手动导入密钥、30 秒动态码、单次恢复码、失败锁定，以及与每次 Google 登录会话绑定的 MFA 验证 Cookie
 - 通用 CSV 持仓校验、逐行错误信息、SHA-256 文件指纹和交易指纹
 - 应用与 PostgreSQL 的 Docker Compose 服务配置
 - 覆盖平均成本、已实现与未实现盈亏、总回报、资产配置、货币换算、投资组合聚合、CSV 校验、重复检测、凭证加密和 Binance 响应标准化的单元测试
@@ -90,6 +92,19 @@ Prisma 和环境变量解析采用延迟初始化。Next.js 在构建过程中�
 HODL 会在 PostgreSQL 中自动创建真实用户；以后使用同一个 Google 账号即可
 登录原账户，不需要再填写注册表单。
 
+### 启用 MFA 双因素认证
+
+1. 登录后打开 **Settings → Security**，点击 **Set up MFA**。
+2. 使用 Google Authenticator、Microsoft Authenticator、1Password、Bitwarden
+   或其他兼容 TOTP 的应用扫描二维码；也可以复制页面上的密钥手动导入。
+3. 输入应用生成的 6 位动态码完成启用，然后立即保存页面显示的 10 个单次
+   恢复码。恢复码只显示一次，并且每个只能使用一次。
+
+启用后，每个新的 Google 登录会话都需要再完成一次 MFA 验证。动态码采用
+30 秒周期，只接受当前或相邻一个时间窗口；同一个动态码不能重复使用。连续
+失败 5 次会锁定 15 分钟。TOTP 密钥使用 `ENCRYPTION_KEY` 加密后保存，恢复码
+只保存 SHA-256 摘要。
+
 ### 连接 Binance 现货账户
 
 1. 在 Binance API 管理中创建 API Key，并开启**读取权限**。
@@ -109,6 +124,24 @@ HODL 会在 PostgreSQL 中自动创建真实用户；以后使用同一个 Googl
 如果 HODL 服务器位于 Binance.com API 不提供服务的地区，Binance 可能返回
 HTTP 451。此时应把服务器部署到 Binance 支持的地区；HODL 不会把用户密钥
 转发到任何非官方代理。
+
+### 连接 OKX 账户
+
+1. 在 OKX API 管理中创建 API Key，只开启 **Read** 权限，并关闭交易和提现。
+2. 在 **Connections** 页面填写 API Key、Secret Key 和 Passphrase，然后连接账户。
+3. 账户余额与交易记录在登录时和在线期间按同步策略更新；实时价格通过无需用户
+   密钥的 OKX 公共 WebSocket 获取。
+
+默认公共行情地址为：
+
+```dotenv
+OKX_PUBLIC_WS_URL="wss://ws.okx.com:8443/ws/v5/public"
+```
+
+同一应用实例只建立一条 OKX WebSocket，并合并所有在线用户的持仓币种。行情在
+服务器内存中实时更新，再按一秒一次的频率合并发送给页面；数据库仍由账户同步
+流程更新，避免每秒产生大量写入。页面关闭后，最后一个订阅者离线 30 秒，服务器
+会主动断开空闲连接。
 
 ### 授权 Charles Schwab
 
@@ -144,7 +177,7 @@ docker compose up --build -d
 
 应用会等待 PostgreSQL 就绪，执行仓库中已有的数据库迁移，然后在 3000 端口提供服务。生产环境应在容器前方配置 nginx、Caddy 或其他反向代理，用于处理 TLS、请求大小限制和网络层限流。不要将 PostgreSQL 直接暴露到公网。
 
-如果部署多个应用实例，还需要配置共享的 Next.js 缓存、固定的 `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` 和部署标识。单实例容器不需要这些额外配置。
+如果部署多个应用实例，还需要配置共享的 Next.js 缓存、固定的 `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` 和部署标识。OKX 行情连接目前按应用实例共享；多实例部署若要保证全站只有一条连接，应把行情中心拆成独立常驻进程并通过 Redis Pub/Sub 分发。单实例容器不需要这些额外配置。
 
 ## 验证命令
 
@@ -180,6 +213,7 @@ npx prisma validate
 - Schwab Access Token 和 Refresh Token 使用相同的加密凭证封装，并且只允许在服务端刷新。
 - Auth.js 提供带签名的 HTTP-only、SameSite Cookie 和请求伪造防护。生产流量必须使用 HTTPS，以确保 Cookie 启用 Secure 属性。
 - 只有 Google 确认邮箱已验证时才允许登录。HODL 会保存 Google 账号关联、邮箱、显示名称和头像，但不会保存 Google Access Token、Refresh Token 或 ID Token，因为本应用不需要访问 Gmail、Drive 或其他 Google 服务。
+- 用户启用 MFA 后，Google 身份验证只是第一步；受保护页面和服务端数据操作还会检查绑定到当前登录会话的 MFA 签名 Cookie。MFA Cookie 不能跨用户或跨登录会话复用。
 - Proxy 只负责快速的乐观式路由预检查。受保护布局以及未来所有数据访问和修改函数都必须独立校验会话及数据所有权。
 - 断开券商连接等破坏性操作必须显示明确的确认对话框。接入真实操作后，还必须记录去除敏感信息的审计事件。
 - 敏感 Route Handler 启用前，必须使用 Zod 校验请求体，并同时配置应用层和反向代理层的限流。

@@ -1,4 +1,5 @@
 import { ExternalLink, Landmark, LockKeyhole } from "lucide-react";
+import { SchwabCsvImportDialog } from "@/components/connections/schwab-csv-import-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +17,16 @@ interface SchwabConnectionView {
   status: "CONNECTED" | "DISCONNECTED" | "ERROR" | "PENDING";
   lastError: string | null;
   tokenExpiresAt: string;
+  csvImported: boolean;
+  csvPositionsImported: boolean;
+  csvTransactionsImported: boolean;
+  csvAccountCount: number;
+  csvLastSync: string;
+  csvLastFileName: string | null;
+  csvRows: number;
+  csvTransactionsLastSync: string;
+  csvTransactionsLastFileName: string | null;
+  csvTransactionRows: number;
 }
 
 interface SchwabConnectionCardProps {
@@ -30,6 +41,8 @@ export function SchwabConnectionCard({
   notice,
 }: SchwabConnectionCardProps) {
   const authorized = connection?.authorized ?? false;
+  const csvImported = connection?.csvImported ?? false;
+  const connected = authorized || csvImported;
 
   return (
     <Card className="max-w-2xl border-0 bg-card/75 shadow-none">
@@ -44,12 +57,16 @@ export function SchwabConnectionCard({
         <Badge
           variant="outline"
           className={
-            authorized
+            connected
               ? "col-start-3 row-span-2 row-start-1 border-emerald-400/20 bg-emerald-400/10 text-[10px] text-emerald-300"
               : "col-start-3 row-span-2 row-start-1 border-border text-[10px] text-muted-foreground"
           }
         >
-          {authorized ? "Authorized" : "Not connected"}
+          {authorized
+            ? "Authorized"
+            : csvImported
+              ? "CSV imported"
+              : "Not connected"}
         </Badge>
       </CardHeader>
 
@@ -66,7 +83,55 @@ export function SchwabConnectionCard({
           {authorized && connection ? (
             <p className="mt-2">Access token: {connection.tokenExpiresAt}</p>
           ) : null}
+          {!configured ? (
+            <p className="mt-2">
+              OAuth developer configuration is unavailable. CSV import remains
+              available.
+            </p>
+          ) : null}
         </div>
+
+        {csvImported && connection ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-lg bg-background/40 px-3 py-2.5 text-xs">
+              <p className="text-muted-foreground">CSV accounts</p>
+              <p className="mt-1 font-medium">
+                {connection.csvAccountCount} account
+                {connection.csvAccountCount === 1 ? "" : "s"}
+              </p>
+            </div>
+            <div className="rounded-lg bg-background/40 px-3 py-2.5 text-xs">
+              <p className="text-muted-foreground">Positions / transactions</p>
+              <p className="mt-1 font-medium">
+                {connection.csvRows} / {connection.csvTransactionRows} rows
+              </p>
+            </div>
+            {connection.csvPositionsImported ? (
+              <div className="rounded-lg bg-background/40 px-3 py-2.5 text-xs sm:col-span-2">
+                <p className="text-muted-foreground">Last positions snapshot</p>
+                <p className="mt-1 font-medium">
+                  {connection.csvLastSync}
+                  {connection.csvLastFileName
+                    ? ` · ${connection.csvLastFileName}`
+                    : ""}
+                </p>
+              </div>
+            ) : null}
+            {connection.csvTransactionsImported ? (
+              <div className="rounded-lg bg-background/40 px-3 py-2.5 text-xs sm:col-span-2">
+                <p className="text-muted-foreground">
+                  Last transactions import
+                </p>
+                <p className="mt-1 font-medium">
+                  {connection.csvTransactionsLastSync}
+                  {connection.csvTransactionsLastFileName
+                    ? ` · ${connection.csvTransactionsLastFileName}`
+                    : ""}
+                </p>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
 
         {(notice || connection?.lastError) && (
           <p
@@ -78,18 +143,14 @@ export function SchwabConnectionCard({
         )}
       </CardContent>
 
-      <CardFooter className="border-border/70 bg-background/25">
-        <form action={startSchwabOAuth} className="w-full">
+      <CardFooter className="flex-col items-stretch gap-2 border-border/70 bg-background/25 sm:flex-row">
+        <form action={startSchwabOAuth} className="flex-1">
           <Button type="submit" className="w-full" disabled={!configured}>
             <ExternalLink className="size-3.5" />
             {authorized ? "Reauthorize Schwab" : "Connect Schwab"}
           </Button>
         </form>
-        {!configured ? (
-          <p className="ml-3 text-[11px] text-muted-foreground">
-            Developer app configuration required
-          </p>
-        ) : null}
+        <SchwabCsvImportDialog imported={csvImported} />
       </CardFooter>
     </Card>
   );

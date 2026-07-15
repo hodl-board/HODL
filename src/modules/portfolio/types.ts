@@ -1,5 +1,5 @@
 export type SupportedCurrency = "USD" | "HKD" | "CNY" | "USDT";
-export type BrokerName = "Binance" | "Schwab" | "Firstrade";
+export type BrokerName = "Binance" | "OKX" | "Schwab" | "Firstrade";
 export type InvestmentAssetType = "Crypto" | "Stock" | "ETF" | "Cash";
 
 export interface PortfolioHolding {

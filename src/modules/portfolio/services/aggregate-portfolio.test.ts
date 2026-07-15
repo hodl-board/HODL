@@ -47,4 +47,32 @@ describe("portfolio aggregation", () => {
     expect(result.byBroker.Firstrade).toBeCloseTo(100);
     expect(result.missingCostBasisCount).toBe(1);
   });
+
+  it("keeps the same symbol separate across brokers", async () => {
+    const converter = new CurrencyConverter(new MockCurrencyRateProvider());
+    const result = await aggregatePortfolio(
+      [
+        holding({
+          id: "firstrade-qqqm",
+          symbol: "QQQM",
+          broker: "Firstrade",
+          account: "Firstrade Individual",
+          marketValue: 300,
+        }),
+        holding({
+          id: "schwab-qqqm",
+          symbol: "QQQM",
+          broker: "Schwab",
+          account: "Schwab Individual",
+          marketValue: 600,
+        }),
+      ],
+      "USD",
+      converter,
+    );
+
+    expect(result.totalValue).toBe(900);
+    expect(result.byBroker.Firstrade).toBe(300);
+    expect(result.byBroker.Schwab).toBe(600);
+  });
 });

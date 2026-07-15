@@ -6,26 +6,14 @@ import {
   ONLINE_SYNC_INTERVAL_MS,
   shouldRequestOnlineSync,
 } from "@/modules/broker-connections/online-sync-policy";
+import {
+  readOnlineSyncStorage,
+  writeOnlineSyncStorage,
+} from "@/modules/broker-connections/online-sync-storage";
 
 interface BinanceOnlineSyncProps {
   userId: string;
   loginSessionId: string;
-}
-
-function readStorage(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function writeStorage(key: string, value: string): void {
-  try {
-    window.localStorage.setItem(key, value);
-  } catch {
-    // The in-memory guards below still prevent duplicate requests in this tab.
-  }
 }
 
 export function BinanceOnlineSync({
@@ -40,12 +28,13 @@ export function BinanceOnlineSync({
     let loginAttemptedInTab = false;
 
     const attemptSync = async () => {
-      const storedTimestamp = Number(readStorage(requestKey));
+      const storedTimestamp = Number(readOnlineSyncStorage(requestKey));
       const lastRequestedAt = Number.isFinite(storedTimestamp)
         ? storedTimestamp
         : null;
       const loginPending =
-        !loginAttemptedInTab && readStorage(loginKey) !== loginSessionId;
+        !loginAttemptedInTab &&
+        readOnlineSyncStorage(loginKey) !== loginSessionId;
       const now = Date.now();
 
       if (
@@ -63,8 +52,8 @@ export function BinanceOnlineSync({
 
       requestInFlight = true;
       loginAttemptedInTab = true;
-      writeStorage(loginKey, loginSessionId);
-      writeStorage(requestKey, String(now));
+      writeOnlineSyncStorage(loginKey, loginSessionId);
+      writeOnlineSyncStorage(requestKey, String(now));
 
       try {
         await syncCurrentUserBinance();

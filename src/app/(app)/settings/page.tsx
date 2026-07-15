@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { MfaSettingsCard } from "@/components/settings/mfa-settings-card";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,9 +19,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getMfaSettings } from "@/modules/auth/services/mfa-service";
 
 export default async function SettingsPage() {
   const session = await auth();
+  const mfa = session?.user?.id
+    ? await getMfaSettings(session.user.id)
+    : { enabled: false, enabledAt: null, unusedRecoveryCodes: 0 };
 
   return (
     <div className="space-y-6">
@@ -111,6 +116,18 @@ export default async function SettingsPage() {
           </Card>
         </TabsContent>
         <TabsContent value="security">
+          <MfaSettingsCard
+            enabled={mfa.enabled}
+            enabledAt={
+              mfa.enabledAt
+                ? mfa.enabledAt.toLocaleString("en-US", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })
+                : null
+            }
+            unusedRecoveryCodes={mfa.unusedRecoveryCodes}
+          />
           <Card className="mt-4 border-0 bg-card/75 shadow-none">
             <CardHeader>
               <CardTitle>Security</CardTitle>

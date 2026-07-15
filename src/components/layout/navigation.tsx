@@ -6,7 +6,6 @@ import {
   ArrowLeftRight,
   Building2,
   CircleDollarSign,
-  CloudUpload,
   LayoutDashboard,
   Link2,
   Settings,
@@ -20,7 +19,6 @@ export const navItems = [
   { href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
   { href: "/accounts", label: "Accounts", icon: Building2 },
   { href: "/connections", label: "Connections", icon: Link2 },
-  { href: "/imports", label: "Imports", icon: CloudUpload },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

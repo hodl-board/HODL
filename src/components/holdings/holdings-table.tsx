@@ -13,6 +13,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  useOkxLiveHoldings,
+  useOkxLivePriceStatus,
+} from "@/components/market-prices/okx-live-price-provider";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -61,6 +65,8 @@ export function HoldingsTable({
   holdings: PortfolioHolding[];
   compact?: boolean;
 }) {
+  const liveHoldings = useOkxLiveHoldings(holdings);
+  const okxLiveStatus = useOkxLivePriceStatus();
   const [query, setQuery] = useState("");
   const [broker, setBroker] = useState("all");
   const [assetType, setAssetType] = useState("all");
@@ -70,7 +76,7 @@ export function HoldingsTable({
   const pageSize = compact ? 5 : 8;
 
   const filtered = useMemo(() => {
-    const result = holdings.filter((holding) => {
+    const result = liveHoldings.filter((holding) => {
       const matchesQuery =
         `${holding.symbol} ${holding.name} ${holding.account}`
           .toLowerCase()
@@ -100,7 +106,7 @@ export function HoldingsTable({
           : Number(aValue) - Number(bValue);
       return descending ? -comparison : comparison;
     });
-  }, [assetType, broker, descending, holdings, query, sort]);
+  }, [assetType, broker, descending, liveHoldings, query, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -152,6 +158,7 @@ export function HoldingsTable({
             <SelectContent>
               <SelectItem value="all">All brokers</SelectItem>
               <SelectItem value="Binance">Binance</SelectItem>
+              <SelectItem value="OKX">OKX</SelectItem>
               <SelectItem value="Schwab">Schwab</SelectItem>
               <SelectItem value="Firstrade">Firstrade</SelectItem>
             </SelectContent>
@@ -240,6 +247,12 @@ export function HoldingsTable({
                     className="border-border/80 text-[10px] font-normal text-muted-foreground"
                   >
                     {holding.broker}
+                    {holding.broker === "OKX" && okxLiveStatus === "live" ? (
+                      <span
+                        className="ml-1 size-1.5 rounded-full bg-emerald-400"
+                        title="Live OKX price"
+                      />
+                    ) : null}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-right font-mono text-xs tabular-nums">

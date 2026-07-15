@@ -3,6 +3,7 @@ import Google from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import type { AdapterUser } from "@auth/core/adapters";
 import { getDb, getLazyDb } from "@/lib/db";
+import { sendWelcomeEmail } from "@/modules/email/services/welcome-email";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(getLazyDb()),
@@ -49,8 +50,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         "/transactions",
         "/accounts",
         "/connections",
-        "/imports",
         "/settings",
+        "/mfa",
       ].some((path) => request.nextUrl.pathname.startsWith(path));
       return isApplicationRoute ? Boolean(session?.user) : true;
     },
@@ -77,6 +78,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           metadata: { provider: "google" },
         },
       });
+
+      if (user.email) {
+        try {
+          await sendWelcomeEmail({
+            userId: user.id,
+            email: user.email,
+            name: user.name,
+          });
+        } catch (error) {
+          console.error("Welcome email could not be sent", {
+            userId: user.id,
+            error: error instanceof Error ? error.message : "Unknown error",
+          });
+        }
+      }
     },
   },
 });

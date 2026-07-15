@@ -1,0 +1,1 @@
+ALTER TYPE "BrokerType" ADD VALUE 'OKX';

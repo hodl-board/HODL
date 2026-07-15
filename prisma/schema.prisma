@@ -16,6 +16,7 @@ enum Currency {
 
 enum BrokerType {
   BINANCE
+  OKX
   SCHWAB
   FIRSTRADE
 }
@@ -65,22 +66,42 @@ enum ImportStatus {
 }
 
 model User {
-  id                String              @id @default(cuid())
-  name              String?
-  email             String              @unique
-  emailVerified     DateTime?
-  image             String?
-  passwordHash      String?
-  baseCurrency      Currency            @default(USD)
-  authAccounts      Account[]
-  authSessions      Session[]
-  brokerConnections BrokerConnection[]
-  accounts          InvestmentAccount[]
-  snapshots         PortfolioSnapshot[]
-  importedFiles     ImportedFile[]
-  auditLogs         AuditLog[]
-  createdAt         DateTime            @default(now())
-  updatedAt         DateTime            @updatedAt
+  id                        String              @id @default(cuid())
+  name                      String?
+  email                     String              @unique
+  emailVerified             DateTime?
+  image                     String?
+  passwordHash              String?
+  baseCurrency              Currency            @default(USD)
+  mfaSecretEncrypted        String?
+  mfaPendingSecretEncrypted String?
+  mfaPendingExpiresAt       DateTime?
+  mfaEnabledAt              DateTime?
+  mfaLastUsedStep           Int?
+  mfaFailedAttempts         Int                 @default(0)
+  mfaLockedUntil            DateTime?
+  authAccounts              Account[]
+  authSessions              Session[]
+  mfaRecoveryCodes          MfaRecoveryCode[]
+  brokerConnections         BrokerConnection[]
+  accounts                  InvestmentAccount[]
+  snapshots                 PortfolioSnapshot[]
+  importedFiles             ImportedFile[]
+  auditLogs                 AuditLog[]
+  createdAt                 DateTime            @default(now())
+  updatedAt                 DateTime            @updatedAt
+}
+
+model MfaRecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String
+  usedAt    DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, codeHash])
+  @@index([userId, usedAt])
 }
 
 model Account {
@@ -258,6 +279,16 @@ model MarketPrice {
 
   @@unique([assetId, provider, capturedAt])
   @@index([assetId, capturedAt])
+}
+
+model MarketSyncState {
+  provider        String    @id
+  lastStartedAt   DateTime?
+  lastCompletedAt DateTime?
+  lockExpiresAt   DateTime?
+  lastError       String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 }
 
 model CurrencyRate {

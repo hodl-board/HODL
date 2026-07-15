@@ -3,6 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { requireCurrentUserId } from "@/modules/auth/services/current-user";
 import { buildSchwabAuthorizationUrl } from "@/modules/broker-connections/clients/schwab-oauth-client";
 import {
   getSchwabOAuthConfig,
@@ -10,6 +11,7 @@ import {
 } from "@/modules/broker-connections/services/schwab-oauth-config";
 
 export async function startSchwabOAuth(): Promise<void> {
+  await requireCurrentUserId();
   if (!isSchwabOAuthConfigured()) {
     redirect("/connections?schwab=configuration");
   }

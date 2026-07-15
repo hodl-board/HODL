@@ -28,4 +28,26 @@ describe("server environment", () => {
       expect(result.error.issues[0]?.path).toEqual(["ENCRYPTION_KEY"]);
     }
   });
+
+  it("accepts a complete Resend configuration", () => {
+    const result = serverEnvSchema.safeParse({
+      ...baseEnv,
+      ENCRYPTION_KEY: randomBytes(32).toString("base64"),
+      RESEND_API_KEY: "re_test_key",
+      RESEND_FROM_EMAIL: "HODL <noreply@example.com>",
+      RESEND_REPLY_TO_EMAIL: "support@example.com",
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts email delivery being only partially configured", () => {
+    const result = serverEnvSchema.safeParse({
+      ...baseEnv,
+      ENCRYPTION_KEY: randomBytes(32).toString("base64"),
+      RESEND_API_KEY: "re_test_key",
+    });
+
+    expect(result.success).toBe(true);
+  });
 });

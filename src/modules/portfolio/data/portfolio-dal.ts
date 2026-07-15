@@ -1,6 +1,9 @@
 import "server-only";
 
-import type { ConnectionStatus as DatabaseConnectionStatus } from "@prisma/client";
+import type {
+  AssetType as DatabaseAssetType,
+  ConnectionStatus as DatabaseConnectionStatus,
+} from "@prisma/client";
 import { getDb } from "@/lib/db";
 import { requireCurrentUserId } from "@/modules/auth/services/current-user";
 import type {
@@ -10,6 +13,7 @@ import type {
   PortfolioHolding,
   PortfolioTransaction,
 } from "@/modules/portfolio/types";
+import type { BrokerType } from "@prisma/client";
 
 const colors = [
   "#f59e0b",
@@ -34,7 +38,7 @@ function relativeTime(date: Date | null): string {
 }
 
 function connectionSummary(
-  broker: "Binance" | "Schwab" | "Firstrade",
+  broker: "Binance" | "OKX" | "Schwab" | "Firstrade",
   status: DatabaseConnectionStatus,
   lastSync: Date | null,
 ): BrokerConnectionSummary {
@@ -51,6 +55,13 @@ function connectionSummary(
   };
 }
 
+function brokerName(broker: BrokerType) {
+  if (broker === "BINANCE") return "Binance" as const;
+  if (broker === "OKX") return "OKX" as const;
+  if (broker === "SCHWAB") return "Schwab" as const;
+  return "Firstrade" as const;
+}
+
 function allocation(values: Map<string, number>): AllocationSlice[] {
   return [...values.entries()]
     .filter(([, value]) => value > 0)
@@ -60,6 +71,15 @@ function allocation(values: Map<string, number>): AllocationSlice[] {
       value,
       color: colors[index % colors.length] || "#94a3b8",
     }));
+}
+
+function portfolioAssetType(
+  type: DatabaseAssetType,
+): PortfolioHolding["assetType"] {
+  if (type === "CASH") return "Cash";
+  if (type === "CRYPTO") return "Crypto";
+  if (type === "ETF") return "ETF";
+  return "Stock";
 }
 
 export async function getPortfolioData() {
@@ -98,8 +118,7 @@ export async function getPortfolioData() {
       id: holding.id,
       symbol: holding.asset.symbol,
       name: holding.asset.name,
-      assetType:
-        holding.asset.type === "CASH" ? ("Cash" as const) : ("Crypto" as const),
+      assetType: portfolioAssetType(holding.asset.type),
       quantity: Number(holding.quantity),
       averageCost:
         holding.averageCost === null ? null : Number(holding.averageCost),
@@ -108,12 +127,7 @@ export async function getPortfolioData() {
       unrealizedGain:
         holding.unrealizedGain === null ? null : Number(holding.unrealizedGain),
       dailyChange: Number(holding.dailyChange),
-      broker:
-        account.brokerConnection.broker === "BINANCE"
-          ? ("Binance" as const)
-          : account.brokerConnection.broker === "SCHWAB"
-            ? ("Schwab" as const)
-            : ("Firstrade" as const),
+      broker: brokerName(account.brokerConnection.broker),
       account: account.name,
       currency: holding.currency,
       lastUpdated: holding.sourceUpdatedAt.toISOString(),
@@ -143,12 +157,7 @@ export async function getPortfolioData() {
       quantity:
         transaction.quantity === null ? null : Number(transaction.quantity),
       currency: transaction.currency,
-      broker:
-        transaction.account.brokerConnection.broker === "BINANCE"
-          ? "Binance"
-          : transaction.account.brokerConnection.broker === "SCHWAB"
-            ? "Schwab"
-            : "Firstrade",
+      broker: brokerName(transaction.account.brokerConnection.broker),
       occurredAt: transaction.occurredAt.toISOString(),
     }),
   );
@@ -219,11 +228,7 @@ export async function getPortfolioData() {
     brokerAllocation: allocation(byBroker),
     connections: connections.map((connection) =>
       connectionSummary(
-        connection.broker === "BINANCE"
-          ? "Binance"
-          : connection.broker === "SCHWAB"
-            ? "Schwab"
-            : "Firstrade",
+        brokerName(connection.broker),
         connection.status,
         connection.lastSuccessfulSyncAt,
       ),
@@ -231,12 +236,7 @@ export async function getPortfolioData() {
     accounts: accounts.map((account) => ({
       id: account.id,
       name: account.name,
-      broker:
-        account.brokerConnection.broker === "BINANCE"
-          ? "Binance"
-          : account.brokerConnection.broker === "SCHWAB"
-            ? "Schwab"
-            : "Firstrade",
+      broker: brokerName(account.brokerConnection.broker),
       type: account.accountType,
       value: account.holdings.reduce(
         (sum, holding) => sum + Number(holding.marketValue),
@@ -279,13 +279,76 @@ export async function getBinanceConnection() {
   };
 }
 
-export async function getSchwabConnection() {
+export async function getOkxConnection() {
   const userId = await requireCurrentUserId();
   const connection = await getDb().brokerConnection.findFirst({
-    where: { userId, broker: "SCHWAB" },
+    where: { userId, broker: "OKX" },
     orderBy: { createdAt: "desc" },
   });
   if (!connection) return null;
+
+  const permissions =
+    connection.permissions &&
+    typeof connection.permissions === "object" &&
+    !Array.isArray(connection.permissions)
+      ? (connection.permissions as Record<string, unknown>)
+      : {};
+  return {
+    id: connection.id,
+    status: connection.status,
+    connected: connection.status === "CONNECTED",
+    credentialsSaved: connection.encryptedCredentials !== null,
+    lastSync: relativeTime(connection.lastSuccessfulSyncAt),
+    lastError: connection.lastError,
+    readOnly:
+      permissions.read === true &&
+      permissions.trade !== true &&
+      permissions.withdraw !== true,
+    ipRestricted: permissions.ipRestricted === true,
+  };
+}
+
+export async function getSchwabConnection() {
+  const userId = await requireCurrentUserId();
+  const db = getDb();
+  const [connection, importedFiles] = await Promise.all([
+    db.brokerConnection.findUnique({
+      where: {
+        userId_broker_displayName: {
+          userId,
+          broker: "SCHWAB",
+          displayName: "Charles Schwab",
+        },
+      },
+      include: {
+        accounts: {
+          where: { externalId: { startsWith: "schwab:csv:" } },
+          select: { id: true },
+        },
+      },
+    }),
+    db.importedFile.findMany({
+      where: {
+        userId,
+        broker: "SCHWAB",
+        importType: {
+          in: ["SCHWAB_POSITIONS_SNAPSHOT", "SCHWAB_ACCOUNT_HISTORY"],
+        },
+        status: "IMPORTED",
+      },
+      orderBy: { updatedAt: "desc" },
+    }),
+  ]);
+  if (!connection) return null;
+
+  const positionFiles = importedFiles.filter(
+    (file) => file.importType === "SCHWAB_POSITIONS_SNAPSHOT",
+  );
+  const transactionFiles = importedFiles.filter(
+    (file) => file.importType === "SCHWAB_ACCOUNT_HISTORY",
+  );
+  const latestPositions = positionFiles[0];
+  const latestTransactions = transactionFiles[0];
 
   return {
     authorized: connection.encryptedCredentials !== null,
@@ -297,5 +360,61 @@ export async function getSchwabConnection() {
           timeStyle: "short",
         })
       : "Not available",
+    csvImported: importedFiles.length > 0,
+    csvPositionsImported: positionFiles.length > 0,
+    csvTransactionsImported: transactionFiles.length > 0,
+    csvAccountCount: connection.accounts.length,
+    csvLastSync: relativeTime(latestPositions?.updatedAt ?? null),
+    csvLastFileName: latestPositions?.fileName ?? null,
+    csvRows: positionFiles.reduce((sum, file) => sum + file.validRows, 0),
+    csvTransactionsLastSync: relativeTime(
+      latestTransactions?.updatedAt ?? null,
+    ),
+    csvTransactionsLastFileName: latestTransactions?.fileName ?? null,
+    csvTransactionRows: transactionFiles.reduce(
+      (sum, file) => sum + file.validRows,
+      0,
+    ),
+  };
+}
+
+export async function getFirstradeConnection() {
+  const userId = await requireCurrentUserId();
+  const db = getDb();
+  const [connections, importedFiles] = await Promise.all([
+    db.brokerConnection.findMany({
+      where: { userId, broker: "FIRSTRADE" },
+      include: { accounts: true },
+      orderBy: { lastSuccessfulSyncAt: "desc" },
+    }),
+    db.importedFile.findMany({
+      where: { userId, broker: "FIRSTRADE", status: "IMPORTED" },
+      orderBy: { updatedAt: "desc" },
+    }),
+  ]);
+  if (connections.length === 0) return null;
+
+  const latest = connections[0];
+  if (!latest) return null;
+  const cursor =
+    latest.syncCursor &&
+    typeof latest.syncCursor === "object" &&
+    !Array.isArray(latest.syncCursor)
+      ? (latest.syncCursor as Record<string, unknown>)
+      : {};
+
+  return {
+    connected: connections.some(
+      (connection) => connection.status === "CONNECTED",
+    ),
+    accountCount: connections.reduce(
+      (count, connection) => count + connection.accounts.length,
+      0,
+    ),
+    lastSync: relativeTime(latest.lastSuccessfulSyncAt),
+    lastFileName:
+      typeof cursor.lastFileName === "string" ? cursor.lastFileName : null,
+    importedRows: importedFiles.reduce((sum, file) => sum + file.validRows, 0),
+    lastError: latest.lastError,
   };
 }
