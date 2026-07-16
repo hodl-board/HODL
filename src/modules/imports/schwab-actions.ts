@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { requireCurrentUserId } from "@/modules/auth/services/current-user";
 import type { SchwabImportState } from "@/modules/imports/schwab-import-state";
-import { importSchwabPositionsCsvFile } from "@/modules/imports/services/schwab-positions-import";
+import {
+  importSchwabPositionsCsvFile,
+  previewSchwabPositionsCsvFile,
+} from "@/modules/imports/services/schwab-positions-import";
+import { parseSchwabTransactionsCsv } from "@/modules/imports/services/schwab-transactions-csv";
 import { importSchwabTransactionsCsvFile } from "@/modules/imports/services/schwab-transactions-import";
 import { syncGlobalStockPrices } from "@/modules/market-prices/services/global-stock-price-sync";
 import { captureCurrentPortfolioSnapshots } from "@/modules/portfolio/services/capture-current-portfolio-snapshots";
@@ -31,7 +35,7 @@ function validateFile(file: File, label: string): string | null {
 }
 
 export async function importSchwabCsv(
-  _previousState: SchwabImportState,
+  previousState: SchwabImportState,
   formData: FormData,
 ): Promise<SchwabImportState> {
   const positionsValue = formData.get("positionsCsvFile");
@@ -62,11 +66,62 @@ export async function importSchwabCsv(
   const completed: string[] = [];
   try {
     const userId = await requireCurrentUserId();
+    const positionsCsv = positionsFile ? await positionsFile.text() : null;
+    const transactionsCsv = transactionsFile
+      ? await transactionsFile.text()
+      : null;
+    const confirmationParts: string[] = [];
+    const previewLines: string[] = [];
+    let positionsAccountId: string | null = null;
+    if (positionsFile && positionsCsv) {
+      const preview = await previewSchwabPositionsCsvFile(userId, positionsCsv);
+      positionsAccountId = preview.accountExternalId;
+      confirmationParts.push(`positions:${preview.contentHash}`);
+      previewLines.push(
+        `${preview.accountName} positions as of ${new Date(preview.asOf).toLocaleString()}`,
+        ...preview.summary,
+      );
+    }
+    if (transactionsFile && transactionsCsv) {
+      const parsed = parseSchwabTransactionsCsv(
+        transactionsFile.name,
+        transactionsCsv,
+      );
+      if (parsed.invalidRows.length > 0) {
+        throw new Error(
+          `Import blocked: ${parsed.invalidRows.length} invalid Schwab transaction row${parsed.invalidRows.length === 1 ? "" : "s"}. Fix or re-export the file before importing it.`,
+        );
+      }
+      if (
+        positionsAccountId &&
+        positionsAccountId !== parsed.account.externalId
+      ) {
+        throw new Error(
+          "Import blocked: the positions and transactions files belong to different Schwab accounts.",
+        );
+      }
+      confirmationParts.push(`transactions:${parsed.contentHash}`);
+      previewLines.push(
+        `${parsed.account.displayName}: ${parsed.transactions.length} transaction rows ready to merge`,
+      );
+    }
+    const confirmationToken = confirmationParts.join("|");
+    if (
+      previousState.status !== "preview" ||
+      previousState.confirmationToken !== confirmationToken
+    ) {
+      return {
+        status: "preview",
+        message: "Review these changes. Nothing has been imported yet.",
+        confirmationToken,
+        previewLines,
+      };
+    }
     if (positionsFile) {
       const result = await importSchwabPositionsCsvFile(
         userId,
         positionsFile.name.slice(0, 255),
-        await positionsFile.text(),
+        positionsCsv ?? "",
       );
       const priceSync = result.duplicate
         ? null
@@ -89,7 +144,7 @@ export async function importSchwabCsv(
       const result = await importSchwabTransactionsCsvFile(
         userId,
         transactionsFile.name.slice(0, 255),
-        await transactionsFile.text(),
+        transactionsCsv ?? "",
       );
       const warning =
         result.invalidRows > 0

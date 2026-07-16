@@ -8,12 +8,20 @@ import { isEmailSignInConfigured } from "@/modules/auth/services/email-sign-in-c
 import { safeMfaCallback } from "@/modules/auth/services/mfa-callback";
 import { clearMfaSessionVerification } from "@/modules/auth/services/mfa-session";
 import { isGoogleOAuthConfigured } from "@/modules/auth/services/google-oauth";
+import { isDemoAccountEnabled } from "@/modules/auth/services/demo-account";
 
 const emailSchema = z.string().trim().toLowerCase().email().max(254);
 
 export async function signInWithGoogle(formData: FormData): Promise<void> {
   if (!isGoogleOAuthConfigured()) redirect("/login?error=Configuration");
   await signIn("google", {
+    redirectTo: safeMfaCallback(formData.get("callbackUrl")),
+  });
+}
+
+export async function signInToDemo(formData: FormData): Promise<void> {
+  if (!isDemoAccountEnabled()) redirect("/login?error=Configuration");
+  await signIn("demo", {
     redirectTo: safeMfaCallback(formData.get("callbackUrl")),
   });
 }

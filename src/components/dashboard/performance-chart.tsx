@@ -17,6 +17,7 @@ import type {
   PortfolioHolding,
   SupportedCurrency,
 } from "@/modules/portfolio/types";
+import { useI18n } from "@/i18n/context";
 
 const chartConfig = {
   value: { label: "Portfolio value", color: "var(--color-primary)" },
@@ -25,8 +26,8 @@ const chartConfig = {
 type HistoryRange = "1M" | "6M" | "1Y" | "ALL";
 const ranges: HistoryRange[] = ["1M", "6M", "1Y", "ALL"];
 
-function formatDate(date: string): string {
-  return new Intl.DateTimeFormat("en", {
+function formatDate(date: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -61,6 +62,7 @@ export function PerformanceChart({
   currency: SupportedCurrency;
   holdings: PortfolioHolding[];
 }) {
+  const { t, locale } = useI18n();
   const [range, setRange] = useState<HistoryRange>("6M");
   const liveHoldings = useLiveHoldings(holdings);
   const liveValue = liveHoldings.reduce(
@@ -89,7 +91,7 @@ export function PerformanceChart({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4">
         <div>
           <p className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-            Value change · {range === "ALL" ? "All time" : range}
+            {t("Value change")} · {range === "ALL" ? t("All time") : range}
           </p>
           <p
             className={cn(
@@ -117,7 +119,7 @@ export function PerformanceChart({
                   "bg-card text-foreground shadow-sm hover:bg-card",
               )}
             >
-              {option}
+              {t(option)}
             </Button>
           ))}
         </div>
@@ -151,7 +153,7 @@ export function PerformanceChart({
             tickLine={false}
             tickMargin={10}
             tickFormatter={(value: string) =>
-              formatDate(value).replace(/, \d{4}$/, "")
+              formatDate(value, locale).replace(/, \d{4}$/, "")
             }
           />
           <YAxis
@@ -169,7 +171,7 @@ export function PerformanceChart({
               <ChartTooltipContent
                 indicator="line"
                 labelFormatter={(_, payload) =>
-                  formatDate(String(payload[0]?.payload?.date ?? ""))
+                  formatDate(String(payload[0]?.payload?.date ?? ""), locale)
                 }
                 formatter={(value) => (
                   <span className="font-mono font-medium">
@@ -196,8 +198,9 @@ export function PerformanceChart({
       </ChartContainer>
       {visibleData.length < 2 ? (
         <p className="mt-2 text-center text-[11px] text-muted-foreground">
-          Complete history starts after every active account is captured.
-          Partial account totals are not shown.
+          {t(
+            "Complete history starts after every active account is captured. Partial account totals are not shown.",
+          )}
         </p>
       ) : null}
     </div>

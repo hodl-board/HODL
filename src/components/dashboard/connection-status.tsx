@@ -1,17 +1,21 @@
+"use client";
+
 import { Check, Clock3, FileUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { BrokerConnectionSummary } from "@/modules/portfolio/types";
+import { useI18n } from "@/i18n/context";
 
 export function ConnectionStatus({
   connections,
 }: {
   connections: BrokerConnectionSummary[];
 }) {
+  const { t } = useI18n();
   return (
     <div className="space-y-3">
       {connections.length === 0 && (
         <p className="py-8 text-center text-xs text-muted-foreground">
-          No broker is connected yet.
+          {t("No broker is connected yet.")}
         </p>
       )}
       {connections.map((connection) => (
@@ -26,7 +30,7 @@ export function ConnectionStatus({
             <p className="text-xs font-medium">{connection.broker}</p>
             <p className="flex items-center gap-1 text-[10px] text-muted-foreground">
               <Clock3 className="size-2.5" />
-              {connection.lastSync}
+              {t(connection.lastSync)}
             </p>
           </div>
           <Badge
@@ -42,7 +46,7 @@ export function ConnectionStatus({
             ) : (
               <FileUp className="size-2.5" />
             )}
-            {connection.status}
+            {t(connection.status)}
           </Badge>
         </div>
       ))}

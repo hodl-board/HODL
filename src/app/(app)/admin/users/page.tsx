@@ -18,9 +18,10 @@ import {
   parseAdminPage,
   parseAdminSearch,
 } from "@/modules/admin/services/admin-query";
+import { getTranslations } from "@/i18n/server";
 
-function formatDate(value: Date): string {
-  return value.toLocaleString("en-US", {
+function formatDate(value: Date, locale: string): string {
+  return value.toLocaleString(locale, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -37,12 +38,23 @@ export default async function AdminUsersPage({
   const params = await searchParams;
   const page = parseAdminPage(params.page);
   const search = parseAdminSearch(params.q);
-  const data = await getAdminUsers({ page, search });
+  const [data, { t, locale }] = await Promise.all([
+    getAdminUsers({ page, search }),
+    getTranslations(),
+  ]);
   const summary = [
-    { label: "Matching users", value: data.total, icon: Users },
-    { label: "Verified email", value: data.summary.verified, icon: UserCheck },
-    { label: "MFA enabled", value: data.summary.mfaEnabled, icon: KeyRound },
-    { label: "New this week", value: data.summary.recent, icon: ShieldCheck },
+    { label: t("Matching users"), value: data.total, icon: Users },
+    {
+      label: t("Verified email"),
+      value: data.summary.verified,
+      icon: UserCheck,
+    },
+    { label: t("MFA enabled"), value: data.summary.mfaEnabled, icon: KeyRound },
+    {
+      label: t("New this week"),
+      value: data.summary.recent,
+      icon: ShieldCheck,
+    },
   ];
 
   return (
@@ -70,9 +82,9 @@ export default async function AdminUsersPage({
       <Card className="overflow-hidden border-border/70 bg-card/60">
         <CardHeader className="gap-4 border-b border-border/70 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="text-base">Users</CardTitle>
+            <CardTitle className="text-base">{t("Users")}</CardTitle>
             <p className="mt-1 text-xs text-muted-foreground">
-              Search by name, email address, or user ID.
+              {t("Search by name, email address, or user ID.")}
             </p>
           </div>
           <form className="flex w-full gap-2 sm:w-auto" role="search">
@@ -82,17 +94,17 @@ export default async function AdminUsersPage({
                 name="q"
                 defaultValue={search}
                 maxLength={100}
-                aria-label="Search users"
-                placeholder="Email, name, or ID"
+                aria-label={t("Search users")}
+                placeholder={t("Email, name, or ID")}
                 className="h-9 pl-9"
               />
             </div>
             <Button type="submit" size="sm">
-              Search
+              {t("Search")}
             </Button>
             {search ? (
               <Button asChild type="button" size="sm" variant="outline">
-                <Link href="/admin/users">Clear</Link>
+                <Link href="/admin/users">{t("Clear")}</Link>
               </Button>
             ) : null}
           </form>
@@ -100,11 +112,11 @@ export default async function AdminUsersPage({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>User</TableHead>
-              <TableHead>Sign-in</TableHead>
-              <TableHead>Security</TableHead>
-              <TableHead>Portfolio</TableHead>
-              <TableHead>Joined</TableHead>
+              <TableHead>{t("User")}</TableHead>
+              <TableHead>{t("Sign-in")}</TableHead>
+              <TableHead>{t("Security")}</TableHead>
+              <TableHead>{t("Portfolio")}</TableHead>
+              <TableHead>{t("Joined")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -118,7 +130,7 @@ export default async function AdminUsersPage({
                     <TableCell>
                       <div className="max-w-64">
                         <p className="truncate font-medium">
-                          {user.name || "Unnamed user"}
+                          {user.name || t("Unnamed user")}
                         </p>
                         <p className="truncate text-xs text-muted-foreground">
                           {user.email}
@@ -151,25 +163,27 @@ export default async function AdminUsersPage({
                               : "border-amber-400/20 text-amber-300"
                           }
                         >
-                          {user.emailVerified ? "Verified" : "Unverified"}
+                          {user.emailVerified ? t("Verified") : t("Unverified")}
                         </Badge>
                         {user.mfaEnabledAt ? (
                           <span className="text-[10px] text-primary">
-                            MFA enabled
+                            {t("MFA enabled")}
                           </span>
                         ) : null}
                       </div>
                     </TableCell>
                     <TableCell>
                       <p className="font-mono text-xs">
-                        {user._count.accounts} accounts
+                        {t("{count} accounts", { count: user._count.accounts })}
                       </p>
                       <p className="text-[10px] text-muted-foreground">
-                        {user._count.brokerConnections} connections
+                        {t("{count} connections", {
+                          count: user._count.brokerConnections,
+                        })}
                       </p>
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
-                      {formatDate(user.createdAt)}
+                      {formatDate(user.createdAt, locale)}
                     </TableCell>
                   </TableRow>
                 );
@@ -177,9 +191,9 @@ export default async function AdminUsersPage({
             ) : (
               <TableRow>
                 <TableCell colSpan={5} className="h-32 text-center">
-                  <p className="text-sm font-medium">No users found</p>
+                  <p className="text-sm font-medium">{t("No users found")}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Try a different search term.
+                    {t("Try a different search term.")}
                   </p>
                 </TableCell>
               </TableRow>

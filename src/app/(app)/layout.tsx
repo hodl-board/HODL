@@ -21,7 +21,7 @@ export default async function ApplicationLayout({
   ) {
     redirect("/mfa?callbackUrl=/dashboard");
   }
-  const [preferences, rates, cryptoHoldings] = await Promise.all([
+  const [preferences, rates, livePriceHoldings] = await Promise.all([
     getDb().user.findUnique({
       where: { id: session.user.id },
       select: { baseCurrency: true },
@@ -30,10 +30,10 @@ export default async function ApplicationLayout({
     getDb().holding.findMany({
       where: {
         quantity: { gt: 0 },
-        asset: { type: "CRYPTO" },
+        asset: { type: { in: ["CRYPTO", "STOCK", "ETF"] } },
         account: { userId: session.user.id, isActive: true },
       },
-      select: { asset: { select: { symbol: true } } },
+      select: { asset: { select: { symbol: true, type: true } } },
     }),
   ]);
   return (
@@ -41,11 +41,23 @@ export default async function ApplicationLayout({
       user={session.user}
       loginSessionId={session.loginSessionId}
       isAdmin={isAdminEmail(session.user.email)}
-      baseCurrency={preferences?.baseCurrency ?? "USD"}
-      exchangeRateAsOf={rates.asOf}
       usdToBaseRate={rates.usdRates[preferences?.baseCurrency ?? "USD"]}
       cryptoSymbols={[
-        ...new Set(cryptoHoldings.map((holding) => holding.asset.symbol)),
+        ...new Set(
+          livePriceHoldings
+            .filter((holding) => holding.asset.type === "CRYPTO")
+            .map((holding) => holding.asset.symbol),
+        ),
+      ]}
+      stockSymbols={[
+        ...new Set(
+          livePriceHoldings
+            .filter(
+              (holding) =>
+                holding.asset.type === "STOCK" || holding.asset.type === "ETF",
+            )
+            .map((holding) => holding.asset.symbol),
+        ),
       ]}
     >
       {children}

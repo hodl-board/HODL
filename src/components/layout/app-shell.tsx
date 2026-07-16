@@ -1,18 +1,18 @@
 import Link from "next/link";
-import { Bell, Check, ChevronDown, LogOut, Search } from "lucide-react";
+import { LogOut, Settings } from "lucide-react";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { BinanceOnlineSync } from "@/components/connections/binance-online-sync";
 import { OkxOnlineSync } from "@/components/connections/okx-online-sync";
 import { MobileNavigation } from "@/components/layout/mobile-navigation";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { MarketPricesOnlineSync } from "@/components/market-prices/market-prices-online-sync";
 import { OkxLivePriceProvider } from "@/components/market-prices/okx-live-price-provider";
 import { Navigation, PortfolioNavBadge } from "@/components/layout/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { signOutCurrentUser } from "@/modules/auth/actions";
-import type { SupportedCurrency } from "@/modules/portfolio/types";
+import { getTranslations } from "@/i18n/server";
 
 interface ShellUser {
   id: string;
@@ -32,31 +32,31 @@ function getInitials(user: ShellUser) {
     .toUpperCase();
 }
 
-export function AppShell({
+export async function AppShell({
   children,
   user,
   loginSessionId,
   isAdmin,
-  baseCurrency,
-  exchangeRateAsOf,
   usdToBaseRate,
   cryptoSymbols,
+  stockSymbols,
 }: {
   children: React.ReactNode;
   user: ShellUser;
   loginSessionId: string;
   isAdmin: boolean;
-  baseCurrency: SupportedCurrency;
-  exchangeRateAsOf: string;
   usdToBaseRate: number;
   cryptoSymbols: string[];
+  stockSymbols: string[];
 }) {
   const initials = getInitials(user);
+  const { t } = await getTranslations();
 
   return (
     <OkxLivePriceProvider
       usdToBaseRate={usdToBaseRate}
       cryptoSymbols={cryptoSymbols}
+      stockSymbols={stockSymbols}
     >
       <div className="min-h-screen bg-background">
         <BinanceOnlineSync userId={user.id} loginSessionId={loginSessionId} />
@@ -79,7 +79,7 @@ export function AppShell({
               {user.image ? (
                 <AvatarImage
                   src={user.image}
-                  alt={user.name || "User profile"}
+                  alt={user.name || t("User profile")}
                 />
               ) : null}
               <AvatarFallback className="bg-primary/12 text-xs font-semibold text-primary">
@@ -88,10 +88,10 @@ export function AppShell({
             </Avatar>
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-medium">
-                {user.name || "HODL Investor"}
+                {user.name || t("HODL Investor")}
               </p>
               <p className="truncate text-[11px] text-muted-foreground">
-                {user.email || "Google account"}
+                {user.email || t("Google account")}
               </p>
             </div>
             <form action={signOutCurrentUser}>
@@ -100,10 +100,10 @@ export function AppShell({
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                title="Sign out"
+                title={t("Sign out")}
               >
                 <LogOut className="size-3.5" />
-                <span className="sr-only">Sign out</span>
+                <span className="sr-only">{t("Sign out")}</span>
               </Button>
             </form>
           </div>
@@ -112,44 +112,24 @@ export function AppShell({
         <div className="lg:pl-64">
           <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border/70 bg-background/80 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
             <MobileNavigation isAdmin={isAdmin} />
-            <div className="relative hidden max-w-sm flex-1 md:block">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                aria-label="Search portfolio"
-                placeholder="Search assets, accounts…"
-                className="h-9 border-border/70 bg-card/40 pl-9"
-              />
-            </div>
             <div className="ml-auto flex items-center gap-2">
+              <LanguageSwitcher />
               <Button
                 asChild
                 variant="outline"
                 size="sm"
-                className="hidden border-border/70 bg-card/40 text-xs sm:flex"
+                className="border-border/70 bg-card/40 text-xs"
               >
-                <Link
-                  href="/settings"
-                  title={`Reference rates as of ${exchangeRateAsOf}`}
-                >
-                  {baseCurrency} <ChevronDown className="size-3" />
+                <Link href="/settings">
+                  <Settings className="size-3.5" />
+                  {t("Settings")}
                 </Link>
               </Button>
-              <span
-                role="status"
-                title="All notifications read"
-                className="relative inline-flex size-9 items-center justify-center rounded-md text-muted-foreground"
-              >
-                <Bell className="size-4" />
-                <span className="absolute bottom-1.5 right-1.5 grid size-3 place-items-center rounded-full bg-emerald-500 text-white ring-2 ring-background">
-                  <Check className="size-2" strokeWidth={3} />
-                </span>
-                <span className="sr-only">All notifications read</span>
-              </span>
               <Avatar className="size-8 lg:hidden">
                 {user.image ? (
                   <AvatarImage
                     src={user.image}
-                    alt={user.name || "User profile"}
+                    alt={user.name || t("User profile")}
                   />
                 ) : null}
                 <AvatarFallback className="bg-primary/12 text-[11px] text-primary">

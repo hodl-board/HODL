@@ -11,6 +11,7 @@ import {
   getOkxConnection,
   getSchwabConnection,
 } from "@/modules/portfolio/data/portfolio-dal";
+import { getTranslations } from "@/i18n/server";
 
 const schwabNotices: Record<string, string> = {
   authorized:
@@ -27,7 +28,7 @@ export default async function ConnectionsPage({
 }: {
   searchParams: Promise<{ schwab?: string }>;
 }) {
-  const [binance, okx, schwab, firstrade, mfaRequired, params] =
+  const [binance, okx, schwab, firstrade, mfaRequired, params, { t }] =
     await Promise.all([
       getBinanceConnection(),
       getOkxConnection(),
@@ -35,26 +36,28 @@ export default async function ConnectionsPage({
       getFirstradeConnection(),
       isMfaEnabledForCurrentUser(),
       searchParams,
+      getTranslations(),
     ]);
-  const schwabNotice = params.schwab ? schwabNotices[params.schwab] : undefined;
+  const schwabNotice = params.schwab
+    ? t(schwabNotices[params.schwab] ?? "")
+    : undefined;
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">
-          Broker connections
+          {t("Broker connections")}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Bring every account into one secure, read-only view.
+          {t("Bring every account into one secure, read-only view.")}
         </p>
       </div>
       <div className="flex max-w-3xl items-start gap-2 rounded-lg border border-primary/15 bg-primary/5 p-3 text-xs text-muted-foreground">
         <Info className="mt-0.5 size-3.5 shrink-0 text-primary" />
         <p>
-          HODL never requests trading or withdrawal permissions. Credentials are
-          encrypted before they are stored and are never sent to the browser.
-          Binance and OKX sync once after sign-in and every 15 minutes while
-          this app is visible and online.
+          {t(
+            "HODL never requests trading or withdrawal permissions. Credentials are encrypted before they are stored and are never sent to the browser. Binance and OKX sync once after sign-in and every 15 minutes while this app is visible and online.",
+          )}
         </p>
       </div>
       <div className="grid items-stretch gap-4 lg:grid-cols-2 [&>[data-slot=card]]:h-full [&>[data-slot=card]]:max-w-none [&>[data-slot=card]>[data-slot=card-footer]]:mt-auto">

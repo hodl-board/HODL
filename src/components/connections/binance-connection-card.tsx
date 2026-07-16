@@ -34,6 +34,7 @@ import {
 } from "@/modules/broker-connections/actions";
 import { initialBinanceActionState } from "@/modules/broker-connections/connection-action-state";
 import { initialSensitiveActionState } from "@/modules/auth/sensitive-action-state";
+import { useI18n } from "@/i18n/context";
 
 interface BinanceConnectionView {
   id: string;
@@ -69,6 +70,7 @@ export function BinanceConnectionCard({
   connection: BinanceConnectionView | null;
   mfaRequired: boolean;
 }) {
+  const { t } = useI18n();
   const [connectState, connectAction] = useActionState(
     connectBinance,
     initialBinanceActionState,
@@ -98,7 +100,7 @@ export function BinanceConnectionCard({
         </span>
         <CardTitle className="col-start-2">Binance Spot</CardTitle>
         <CardDescription className="col-start-2">
-          Real balances, trades, deposits, and withdrawals
+          {t("Real balances, trades, deposits, and withdrawals")}
         </CardDescription>
         <Badge
           variant="outline"
@@ -112,12 +114,12 @@ export function BinanceConnectionCard({
         >
           {connected && <Check className="size-3" />}
           {connected
-            ? "Connected"
+            ? t("Connected")
             : connection?.status === "ERROR"
-              ? "Needs attention"
+              ? t("Needs attention")
               : credentialsSaved
-                ? "Saved"
-                : "Not connected"}
+                ? t("Saved")
+                : t("Not connected")}
         </Badge>
       </CardHeader>
 
@@ -125,13 +127,13 @@ export function BinanceConnectionCard({
         {credentialsSaved && connection ? (
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-lg bg-background/40 px-3 py-2.5 text-xs">
-              <p className="text-muted-foreground">API credentials</p>
+              <p className="text-muted-foreground">{t("API credentials")}</p>
               <p className="mt-1 flex items-center gap-1 font-medium text-emerald-300">
-                <KeyRound className="size-3" /> Encrypted and saved
+                <KeyRound className="size-3" /> {t("Encrypted and saved")}
               </p>
             </div>
             <div className="rounded-lg bg-background/40 px-3 py-2.5 text-xs">
-              <p className="text-muted-foreground">Permissions</p>
+              <p className="text-muted-foreground">{t("Permissions")}</p>
               <p
                 className={`mt-1 flex items-center gap-1 font-medium ${
                   connection.readOnly
@@ -140,12 +142,16 @@ export function BinanceConnectionCard({
                 }`}
               >
                 <ShieldCheck className="size-3" />
-                {connection.readOnly ? "Read only" : "Pending verification"}
-                {connection.ipRestricted ? " · IP restricted" : ""}
+                {connection.readOnly
+                  ? t("Read only")
+                  : t("Pending verification")}
+                {connection.ipRestricted ? ` · ${t("IP restricted")}` : ""}
               </p>
             </div>
             <div className="rounded-lg bg-background/40 px-3 py-2.5 text-xs sm:col-span-2">
-              <p className="text-muted-foreground">Last synchronization</p>
+              <p className="text-muted-foreground">
+                {t("Last synchronization")}
+              </p>
               <p className="mt-1 font-medium">{connection.lastSync}</p>
             </div>
           </div>
@@ -153,7 +159,7 @@ export function BinanceConnectionCard({
           <form action={connectAction} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-2">
-                <Label htmlFor="binance-api-key">API key</Label>
+                <Label htmlFor="binance-api-key">{t("API key")}</Label>
                 <Input
                   id="binance-api-key"
                   name="apiKey"
@@ -161,11 +167,11 @@ export function BinanceConnectionCard({
                   autoComplete="off"
                   required
                   minLength={16}
-                  placeholder="Paste your read-only API key"
+                  placeholder={t("Paste your read-only API key")}
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="binance-secret-key">Secret key</Label>
+                <Label htmlFor="binance-secret-key">{t("Secret key")}</Label>
                 <Input
                   id="binance-secret-key"
                   name="secretKey"
@@ -173,22 +179,24 @@ export function BinanceConnectionCard({
                   autoComplete="new-password"
                   required
                   minLength={16}
-                  placeholder="Paste your secret key"
+                  placeholder={t("Paste your secret key")}
                 />
               </div>
             </div>
             <div className="space-y-2 rounded-lg border border-border/70 bg-background/35 p-3 text-[11px] text-muted-foreground">
               <p className="flex items-center gap-2 text-foreground">
-                <KeyRound className="size-3.5 text-primary" /> Required Binance
-                settings
+                <KeyRound className="size-3.5 text-primary" />{" "}
+                {t("Required Binance settings")}
               </p>
-              <p>Enable Reading. Disable Spot &amp; Margin Trading.</p>
+              <p>{t("Enable Reading. Disable Spot & Margin Trading.")}</p>
               <p>
-                Disable Withdrawals. Add your server IP allowlist if possible.
+                {t(
+                  "Disable Withdrawals. Add your server IP allowlist if possible.",
+                )}
               </p>
             </div>
-            <SubmitButton pendingLabel="Validating and syncing…">
-              Connect and sync Binance
+            <SubmitButton pendingLabel={t("Validating and syncing…")}>
+              {t("Connect and sync Binance")}
             </SubmitButton>
           </form>
         )}
@@ -202,7 +210,7 @@ export function BinanceConnectionCard({
                 : "border-rose-400/20 bg-rose-400/8 text-rose-300"
             }`}
           >
-            {state?.message || connection?.lastError}
+            {t(state?.message || connection?.lastError || "")}
           </p>
         )}
       </CardContent>
@@ -211,24 +219,25 @@ export function BinanceConnectionCard({
         <CardFooter className="gap-2 border-border/70 bg-background/25">
           <form action={syncAction} className="flex-1">
             <input type="hidden" name="connectionId" value={connection.id} />
-            <SubmitButton pendingLabel="Synchronizing…">
+            <SubmitButton pendingLabel={t("Synchronizing…")}>
               <RefreshCw className="size-3.5" />
-              {connected ? "Sync now" : "Retry validation and sync"}
+              {connected ? t("Sync now") : t("Retry validation and sync")}
             </SubmitButton>
           </form>
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="outline" size="icon">
                 <Unplug className="size-3.5" />
-                <span className="sr-only">Disconnect Binance</span>
+                <span className="sr-only">{t("Disconnect Binance")}</span>
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Disconnect Binance?</AlertDialogTitle>
+                <AlertDialogTitle>{t("Disconnect Binance?")}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  The encrypted API credentials will be deleted immediately.
-                  Previously synchronized portfolio records will be retained.
+                  {t(
+                    "The encrypted API credentials will be deleted immediately. Previously synchronized portfolio records will be retained.",
+                  )}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <form action={disconnectAction} className="space-y-4">
@@ -238,14 +247,14 @@ export function BinanceConnectionCard({
                   state={disconnectState}
                 />
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Keep connected</AlertDialogCancel>
+                  <AlertDialogCancel>{t("Keep connected")}</AlertDialogCancel>
                   <input
                     type="hidden"
                     name="connectionId"
                     value={connection.id}
                   />
                   <AlertDialogAction type="submit" disabled={disconnectPending}>
-                    {disconnectPending ? "Verifying…" : "Disconnect"}
+                    {disconnectPending ? t("Verifying…") : t("Disconnect")}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </form>

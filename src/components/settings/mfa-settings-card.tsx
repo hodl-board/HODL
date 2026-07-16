@@ -24,6 +24,7 @@ import {
   initialMfaVerificationActionState,
   type MfaSetupActionState,
 } from "@/modules/auth/mfa-action-state";
+import { useI18n } from "@/i18n/context";
 
 function CopyButton({
   value,
@@ -33,6 +34,7 @@ function CopyButton({
   label?: string;
 }) {
   const [copied, setCopied] = useState(false);
+  const { t } = useI18n();
   return (
     <Button
       type="button"
@@ -48,22 +50,26 @@ function CopyButton({
       }}
     >
       {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-      {copied ? "Copied" : label}
+      {copied ? t("Copied") : t(label)}
     </Button>
   );
 }
 
 function RecoveryCodes({ state }: { state: MfaSetupActionState }) {
   const codes = state.recoveryCodes ?? [];
+  const { t } = useI18n();
   return (
     <div className="space-y-4 rounded-xl border border-emerald-400/20 bg-emerald-400/6 p-4">
       <div className="flex items-start gap-3">
         <ShieldCheck className="mt-0.5 size-5 text-emerald-300" />
         <div>
-          <p className="text-sm font-medium text-emerald-200">MFA enabled</p>
+          <p className="text-sm font-medium text-emerald-200">
+            {t("MFA enabled")}
+          </p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            Save these single-use recovery codes somewhere secure. They cannot
-            be displayed again.
+            {t(
+              "Save these single-use recovery codes somewhere secure. They cannot be displayed again.",
+            )}
           </p>
         </div>
       </div>
@@ -86,6 +92,7 @@ function EnrollmentConfirmation({
   setup: MfaSetupActionState;
   restartAction: (formData: FormData) => void;
 }) {
+  const { t } = useI18n();
   const [state, action, pending] = useActionState(
     confirmMfaEnrollmentAction,
     setup,
@@ -99,7 +106,7 @@ function EnrollmentConfirmation({
           <div className="overflow-hidden rounded-xl bg-white p-2">
             <Image
               src={state.qrCodeDataUrl}
-              alt="HODL MFA setup QR code"
+              alt={t("HODL MFA setup QR code")}
               width={280}
               height={280}
               unoptimized
@@ -109,19 +116,22 @@ function EnrollmentConfirmation({
         ) : null}
         <div className="space-y-5">
           <div>
-            <p className="text-sm font-medium">1. Scan the QR code</p>
+            <p className="text-sm font-medium">{t("1. Scan the QR code")}</p>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              Use any TOTP authenticator, including Google Authenticator,
-              Microsoft Authenticator, 1Password, or Bitwarden.
+              {t(
+                "Use any TOTP authenticator, including Google Authenticator, Microsoft Authenticator, 1Password, or Bitwarden.",
+              )}
             </p>
           </div>
           <div className="space-y-2">
-            <p className="text-sm font-medium">Or import the setup key</p>
+            <p className="text-sm font-medium">
+              {t("Or import the setup key")}
+            </p>
             <div className="flex gap-2">
               <Input
                 value={state.manualKey ?? ""}
                 readOnly
-                aria-label="MFA setup key"
+                aria-label={t("MFA setup key")}
                 className="font-mono text-xs tracking-wider"
               />
               {state.manualKey ? <CopyButton value={state.manualKey} /> : null}
@@ -131,7 +141,7 @@ function EnrollmentConfirmation({
                 href={state.setupUri}
                 className="inline-flex text-xs text-primary hover:underline"
               >
-                Open in an authenticator app
+                {t("Open in an authenticator app")}
               </a>
             ) : null}
           </div>
@@ -140,7 +150,9 @@ function EnrollmentConfirmation({
 
       <form action={action} className="max-w-sm space-y-3">
         <div className="grid gap-2">
-          <Label htmlFor="mfa-confirm-code">2. Verify the 6-digit code</Label>
+          <Label htmlFor="mfa-confirm-code">
+            {t("2. Verify the 6-digit code")}
+          </Label>
           <Input
             id="mfa-confirm-code"
             name="code"
@@ -156,17 +168,17 @@ function EnrollmentConfirmation({
         </div>
         <Button type="submit" disabled={pending}>
           {pending ? <LoaderCircle className="size-4 animate-spin" /> : null}
-          Verify and enable MFA
+          {t("Verify and enable MFA")}
         </Button>
       </form>
       {state.status === "error" ? (
         <div className="flex items-center gap-3">
           <p role="alert" className="text-xs text-rose-300">
-            {state.message}
+            {t(state.message)}
           </p>
           <form action={restartAction}>
             <Button type="submit" variant="ghost" size="sm">
-              Generate a new setup
+              {t("Generate a new setup")}
             </Button>
           </form>
         </div>
@@ -184,6 +196,7 @@ export function MfaSettingsCard({
   enabledAt: string | null;
   unusedRecoveryCodes: number;
 }) {
+  const { t } = useI18n();
   const [startState, startAction, startPending] = useActionState(
     startMfaEnrollmentAction,
     initialMfaSetupActionState,
@@ -197,9 +210,9 @@ export function MfaSettingsCard({
     <Card className="mt-4 border-0 bg-card/75 shadow-none">
       <CardHeader className="grid-cols-[1fr_auto] items-start">
         <div>
-          <CardTitle>Authenticator MFA</CardTitle>
+          <CardTitle>{t("Authenticator MFA")}</CardTitle>
           <CardDescription className="mt-1">
-            Require a time-based code after email or Google sign-in.
+            {t("Require a time-based code after email or Google sign-in.")}
           </CardDescription>
         </div>
         <Badge
@@ -215,7 +228,7 @@ export function MfaSettingsCard({
           ) : (
             <KeyRound className="size-3" />
           )}
-          {enabled ? "Enabled" : "Not enabled"}
+          {enabled ? t("Enabled") : t("Not enabled")}
         </Badge>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -223,12 +236,12 @@ export function MfaSettingsCard({
           <>
             <div className="grid gap-3 text-xs sm:grid-cols-2">
               <div className="rounded-lg bg-background/40 p-3">
-                <p className="text-muted-foreground">Enabled</p>
-                <p className="mt-1 font-medium">{enabledAt ?? "Active"}</p>
+                <p className="text-muted-foreground">{t("Enabled")}</p>
+                <p className="mt-1 font-medium">{enabledAt ?? t("Active")}</p>
               </div>
               <div className="rounded-lg bg-background/40 p-3">
                 <p className="text-muted-foreground">
-                  Recovery codes remaining
+                  {t("Recovery codes remaining")}
                 </p>
                 <p className="mt-1 font-medium">{unusedRecoveryCodes}</p>
               </div>
@@ -236,7 +249,7 @@ export function MfaSettingsCard({
             <form action={disableAction} className="max-w-sm space-y-3">
               <div className="grid gap-2">
                 <Label htmlFor="mfa-disable-code">
-                  Current MFA or recovery code
+                  {t("Current MFA or recovery code")}
                 </Label>
                 <Input
                   id="mfa-disable-code"
@@ -245,14 +258,14 @@ export function MfaSettingsCard({
                   required
                   maxLength={40}
                   className="font-mono"
-                  placeholder="Code required to disable MFA"
+                  placeholder={t("Code required to disable MFA")}
                 />
               </div>
               <Button type="submit" variant="outline" disabled={disablePending}>
                 {disablePending ? (
                   <LoaderCircle className="size-4 animate-spin" />
                 ) : null}
-                Disable MFA
+                {t("Disable MFA")}
               </Button>
             </form>
             {disableState.message ? (
@@ -264,7 +277,7 @@ export function MfaSettingsCard({
                     : "text-xs text-rose-300"
                 }
               >
-                {disableState.message}
+                {t(disableState.message)}
               </p>
             ) : null}
           </>
@@ -276,8 +289,9 @@ export function MfaSettingsCard({
         ) : (
           <div className="space-y-4">
             <p className="max-w-xl text-sm leading-6 text-muted-foreground">
-              Scan a QR code or manually import a setup key. HODL will require a
-              fresh 6-digit code after every new Google login session.
+              {t(
+                "Scan a QR code or manually import a setup key. HODL will require a fresh 6-digit code after every new Google login session.",
+              )}
             </p>
             <form action={startAction}>
               <Button type="submit" disabled={startPending}>
@@ -286,12 +300,12 @@ export function MfaSettingsCard({
                 ) : (
                   <ShieldCheck className="size-4" />
                 )}
-                Set up MFA
+                {t("Set up MFA")}
               </Button>
             </form>
             {startState.status === "error" ? (
               <p role="alert" className="text-xs text-rose-300">
-                {startState.message}
+                {t(startState.message)}
               </p>
             ) : null}
           </div>

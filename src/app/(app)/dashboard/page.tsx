@@ -22,9 +22,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getPortfolioData } from "@/modules/portfolio/data/portfolio-dal";
+import { getTranslations } from "@/i18n/server";
 
 export default async function DashboardPage() {
-  const [session, portfolio] = await Promise.all([auth(), getPortfolioData()]);
+  const [session, portfolio, { t, locale }] = await Promise.all([
+    auth(),
+    getPortfolioData(),
+    getTranslations(),
+  ]);
   const firstName = session?.user?.name?.trim().split(/\s+/)[0];
   const portfolioSummary = portfolio.summary;
 
@@ -39,23 +44,29 @@ export default async function DashboardPage() {
             >
               <span className="size-1.5 rounded-full bg-primary" />
               {portfolio.connections.some((connection) => connection.connected)
-                ? "Live overview"
-                : "No live connection"}
+                ? t("Live overview")
+                : t("No live connection")}
             </Badge>
           </div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            Good afternoon{firstName ? `, ${firstName}` : ""}.
+            {t("Good afternoon{name}.", {
+              name: firstName
+                ? locale === "zh-CN"
+                  ? `，${firstName}`
+                  : `, ${firstName}`
+                : "",
+            })}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Here&apos;s how your portfolio is moving today.
+            {t("Here's how your portfolio is moving today.")}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <p className="hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:flex">
             <Clock3 className="size-3" />
             {portfolio.lastSyncAt
-              ? `Synced ${portfolio.lastSyncLabel}`
-              : "Not synchronized yet"}
+              ? t("Synced {time}", { time: t(portfolio.lastSyncLabel) })
+              : t("Not synchronized yet")}
           </p>
           <Button
             asChild
@@ -65,7 +76,7 @@ export default async function DashboardPage() {
           >
             <Link href="/connections">
               <RefreshCw className="size-3.5" />
-              Manage sync
+              {t("Manage sync")}
             </Link>
           </Button>
         </div>
@@ -73,16 +84,15 @@ export default async function DashboardPage() {
 
       <LivePortfolioMetrics
         holdings={portfolio.calculationHoldings}
-        realizedGain={portfolioSummary.realizedGain}
         currency={portfolio.baseCurrency}
       />
 
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.65fr)]">
         <Card className="border-0 bg-card/75 shadow-none">
           <CardHeader>
-            <CardTitle>Portfolio performance</CardTitle>
+            <CardTitle>{t("Portfolio performance")}</CardTitle>
             <CardDescription>
-              Combined market value across all accounts
+              {t("Combined market value across all accounts")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -100,8 +110,8 @@ export default async function DashboardPage() {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
           <Card className="border-0 bg-card/75 shadow-none">
             <CardHeader>
-              <CardTitle>Asset allocation</CardTitle>
-              <CardDescription>By current market value</CardDescription>
+              <CardTitle>{t("Asset allocation")}</CardTitle>
+              <CardDescription>{t("By current market value")}</CardDescription>
             </CardHeader>
             <CardContent>
               <AllocationChart
@@ -113,8 +123,8 @@ export default async function DashboardPage() {
           </Card>
           <Card className="border-0 bg-card/75 shadow-none">
             <CardHeader>
-              <CardTitle>Broker allocation</CardTitle>
-              <CardDescription>Exposure by platform</CardDescription>
+              <CardTitle>{t("Broker allocation")}</CardTitle>
+              <CardDescription>{t("Exposure by platform")}</CardDescription>
             </CardHeader>
             <CardContent>
               <BrokerAllocation
@@ -128,8 +138,10 @@ export default async function DashboardPage() {
 
       <Card className="border-0 bg-card/75 shadow-none">
         <CardHeader>
-          <CardTitle>Top holdings</CardTitle>
-          <CardDescription>Sorted by current market value</CardDescription>
+          <CardTitle>{t("Top holdings")}</CardTitle>
+          <CardDescription>
+            {t("Sorted by current market value")}
+          </CardDescription>
           <CardAction>
             <Button
               asChild
@@ -138,7 +150,7 @@ export default async function DashboardPage() {
               className="text-xs text-muted-foreground"
             >
               <Link href="/holdings">
-                View all <ArrowUpRight className="size-3" />
+                {t("View all")} <ArrowUpRight className="size-3" />
               </Link>
             </Button>
           </CardAction>
@@ -151,9 +163,9 @@ export default async function DashboardPage() {
       <section className="grid gap-4 lg:grid-cols-2">
         <Card className="border-0 bg-card/75 shadow-none">
           <CardHeader>
-            <CardTitle>Recent transactions</CardTitle>
+            <CardTitle>{t("Recent transactions")}</CardTitle>
             <CardDescription>
-              Activity across your connected accounts
+              {t("Activity across your connected accounts")}
             </CardDescription>
             <CardAction>
               <Button
@@ -163,7 +175,7 @@ export default async function DashboardPage() {
                 className="text-xs text-muted-foreground"
               >
                 <Link href="/transactions">
-                  View all <ArrowUpRight className="size-3" />
+                  {t("View all")} <ArrowUpRight className="size-3" />
                 </Link>
               </Button>
             </CardAction>
@@ -176,9 +188,9 @@ export default async function DashboardPage() {
         </Card>
         <Card className="border-0 bg-card/75 shadow-none">
           <CardHeader>
-            <CardTitle>Connection health</CardTitle>
+            <CardTitle>{t("Connection health")}</CardTitle>
             <CardDescription>
-              Data sources and last successful sync
+              {t("Data sources and last successful sync")}
             </CardDescription>
             <CardAction>
               <Button
@@ -188,7 +200,7 @@ export default async function DashboardPage() {
                 className="text-xs text-muted-foreground"
               >
                 <Link href="/connections">
-                  Manage <ArrowUpRight className="size-3" />
+                  {t("Manage")} <ArrowUpRight className="size-3" />
                 </Link>
               </Button>
             </CardAction>

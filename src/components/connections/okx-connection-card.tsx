@@ -41,6 +41,7 @@ import {
   disconnectOkx,
   syncOkx,
 } from "@/modules/broker-connections/okx-actions";
+import { useI18n } from "@/i18n/context";
 
 interface OkxConnectionView {
   id: string;
@@ -76,6 +77,7 @@ export function OkxConnectionCard({
   connection: OkxConnectionView | null;
   mfaRequired: boolean;
 }) {
+  const { t } = useI18n();
   const [connectState, connectAction] = useActionState(
     connectOkx,
     initialOkxActionState,
@@ -105,7 +107,7 @@ export function OkxConnectionCard({
         </span>
         <CardTitle className="col-start-2">OKX</CardTitle>
         <CardDescription className="col-start-2">
-          Trading + funding balances, fills, deposits, and withdrawals
+          {t("Trading + funding balances, fills, deposits, and withdrawals")}
         </CardDescription>
         <Badge
           variant="outline"
@@ -119,12 +121,12 @@ export function OkxConnectionCard({
         >
           {connected && <Check className="size-3" />}
           {connected
-            ? "Connected"
+            ? t("Connected")
             : connection?.status === "ERROR"
-              ? "Needs attention"
+              ? t("Needs attention")
               : credentialsSaved
-                ? "Saved"
-                : "Not connected"}
+                ? t("Saved")
+                : t("Not connected")}
         </Badge>
       </CardHeader>
 
@@ -132,23 +134,27 @@ export function OkxConnectionCard({
         {credentialsSaved && connection ? (
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-lg bg-background/40 px-3 py-2.5 text-xs">
-              <p className="text-muted-foreground">API credentials</p>
+              <p className="text-muted-foreground">{t("API credentials")}</p>
               <p className="mt-1 flex items-center gap-1 font-medium text-emerald-300">
-                <KeyRound className="size-3" /> Encrypted and saved
+                <KeyRound className="size-3" /> {t("Encrypted and saved")}
               </p>
             </div>
             <div className="rounded-lg bg-background/40 px-3 py-2.5 text-xs">
-              <p className="text-muted-foreground">Permissions</p>
+              <p className="text-muted-foreground">{t("Permissions")}</p>
               <p
                 className={`mt-1 flex items-center gap-1 font-medium ${connection.readOnly ? "text-emerald-300" : "text-muted-foreground"}`}
               >
                 <ShieldCheck className="size-3" />
-                {connection.readOnly ? "Read only" : "Pending verification"}
-                {connection.ipRestricted ? " · IP restricted" : ""}
+                {connection.readOnly
+                  ? t("Read only")
+                  : t("Pending verification")}
+                {connection.ipRestricted ? ` · ${t("IP restricted")}` : ""}
               </p>
             </div>
             <div className="rounded-lg bg-background/40 px-3 py-2.5 text-xs sm:col-span-2">
-              <p className="text-muted-foreground">Last synchronization</p>
+              <p className="text-muted-foreground">
+                {t("Last synchronization")}
+              </p>
               <p className="mt-1 font-medium">{connection.lastSync}</p>
             </div>
           </div>
@@ -166,7 +172,7 @@ export function OkxConnectionCard({
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-2">
-                <Label htmlFor="okx-credential-a">API key</Label>
+                <Label htmlFor="okx-credential-a">{t("API key")}</Label>
                 <Input
                   id="okx-credential-a"
                   name="okxCredentialA"
@@ -184,11 +190,11 @@ export function OkxConnectionCard({
                   required
                   minLength={8}
                   className="font-mono [-webkit-text-security:disc]"
-                  placeholder="Paste your read-only API key"
+                  placeholder={t("Paste your read-only API key")}
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="okx-credential-b">Secret key</Label>
+                <Label htmlFor="okx-credential-b">{t("Secret key")}</Label>
                 <Input
                   id="okx-credential-b"
                   name="okxCredentialB"
@@ -206,11 +212,11 @@ export function OkxConnectionCard({
                   required
                   minLength={8}
                   className="font-mono [-webkit-text-security:disc]"
-                  placeholder="Paste your Secret key"
+                  placeholder={t("Paste your secret key")}
                 />
               </div>
               <div className="grid gap-2 sm:col-span-2">
-                <Label htmlFor="okx-credential-c">Passphrase</Label>
+                <Label htmlFor="okx-credential-c">{t("Passphrase")}</Label>
                 <Input
                   id="okx-credential-c"
                   name="okxCredentialC"
@@ -227,19 +233,22 @@ export function OkxConnectionCard({
                   data-rf-autofill="false"
                   required
                   className="font-mono [-webkit-text-security:disc]"
-                  placeholder="The Passphrase chosen when creating the API key"
+                  placeholder={t(
+                    "The passphrase chosen when creating the API key",
+                  )}
                 />
               </div>
             </div>
             <div className="space-y-2 rounded-lg border border-border/70 bg-background/35 p-3 text-[11px] text-muted-foreground">
               <p className="flex items-center gap-2 text-foreground">
-                <KeyRound className="size-3.5 text-primary" /> Required OKX
-                settings
+                <KeyRound className="size-3.5 text-primary" />{" "}
+                {t("Required OKX settings")}
               </p>
-              <p>Enable Read only. Do not enable Trade or Withdraw.</p>
+              <p>{t("Enable Read only. Do not enable Trade or Withdraw.")}</p>
               <p>
-                Bind your server IP address when possible. Production trading
-                keys only.
+                {t(
+                  "Bind your server IP address when possible. Production trading keys only.",
+                )}
               </p>
               <a
                 href="https://www.okx.com/account/my-api"
@@ -247,11 +256,11 @@ export function OkxConnectionCard({
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-primary hover:underline"
               >
-                Open OKX API settings <ExternalLink className="size-3" />
+                {t("Open OKX API settings")} <ExternalLink className="size-3" />
               </a>
             </div>
-            <SubmitButton pendingLabel="Validating and syncing…">
-              Connect and sync OKX
+            <SubmitButton pendingLabel={t("Validating and syncing…")}>
+              {t("Connect and sync OKX")}
             </SubmitButton>
           </form>
         )}
@@ -261,7 +270,7 @@ export function OkxConnectionCard({
             role="status"
             className={`rounded-lg border p-3 text-xs ${state?.status === "success" ? "border-emerald-400/20 bg-emerald-400/8 text-emerald-300" : "border-rose-400/20 bg-rose-400/8 text-rose-300"}`}
           >
-            {state?.message || connection?.lastError}
+            {t(state?.message || connection?.lastError || "")}
           </p>
         )}
       </CardContent>
@@ -270,24 +279,25 @@ export function OkxConnectionCard({
         <CardFooter className="gap-2 border-border/70 bg-background/25">
           <form action={syncAction} className="flex-1">
             <input type="hidden" name="connectionId" value={connection.id} />
-            <SubmitButton pendingLabel="Synchronizing…">
+            <SubmitButton pendingLabel={t("Synchronizing…")}>
               <RefreshCw className="size-3.5" />
-              {connected ? "Sync now" : "Retry validation and sync"}
+              {connected ? t("Sync now") : t("Retry validation and sync")}
             </SubmitButton>
           </form>
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="outline" size="icon">
                 <Unplug className="size-3.5" />
-                <span className="sr-only">Disconnect OKX</span>
+                <span className="sr-only">{t("Disconnect OKX")}</span>
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Disconnect OKX?</AlertDialogTitle>
+                <AlertDialogTitle>{t("Disconnect OKX?")}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  The encrypted API credentials will be deleted immediately.
-                  Previously synchronized portfolio records will be retained.
+                  {t(
+                    "The encrypted API credentials will be deleted immediately. Previously synchronized portfolio records will be retained.",
+                  )}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <form action={disconnectAction} className="space-y-4">
@@ -297,14 +307,14 @@ export function OkxConnectionCard({
                   state={disconnectState}
                 />
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Keep connected</AlertDialogCancel>
+                  <AlertDialogCancel>{t("Keep connected")}</AlertDialogCancel>
                   <input
                     type="hidden"
                     name="connectionId"
                     value={connection.id}
                   />
                   <AlertDialogAction type="submit" disabled={disconnectPending}>
-                    {disconnectPending ? "Verifying…" : "Disconnect"}
+                    {disconnectPending ? t("Verifying…") : t("Disconnect")}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </form>

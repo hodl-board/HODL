@@ -36,6 +36,7 @@ import { formatCurrency, formatPercent, formatQuantity } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { calculateDailyGainAmount } from "@/modules/portfolio/services/performance";
 import type { PortfolioHolding } from "@/modules/portfolio/types";
+import { useI18n } from "@/i18n/context";
 
 type SortKey = "symbol" | "marketValue" | "dailyChange" | "gain";
 
@@ -61,6 +62,7 @@ function AssetIcon({ symbol }: { symbol: string }) {
 }
 
 function LivePriceCell({ holding }: { holding: PortfolioHolding }) {
+  const { t, locale } = useI18n();
   const element = useRef<HTMLSpanElement>(null);
   const previousPrice = useRef(holding.marketPrice);
 
@@ -98,11 +100,13 @@ function LivePriceCell({ holding }: { holding: PortfolioHolding }) {
     <span
       ref={element}
       className="inline-block rounded px-1 py-0.5"
-      title={`Last quote: ${new Date(holding.lastUpdated).toLocaleString()}`}
+      title={t("Last quote: {time}", {
+        time: new Date(holding.lastUpdated).toLocaleString(locale),
+      })}
     >
       {holding.marketPrice > 0
         ? formatCurrency(holding.marketPrice, holding.currency)
-        : "Unavailable"}
+        : t("Unavailable")}
     </span>
   );
 }
@@ -114,9 +118,11 @@ export function HoldingsTable({
   holdings: PortfolioHolding[];
   compact?: boolean;
 }) {
+  const { t, locale } = useI18n();
   const liveHoldings = useLiveHoldings(holdings);
   const okxLiveStatus = useOkxLivePriceStatus();
-  const { portfolioStatus, refreshedAt } = usePortfolioLivePriceStatus();
+  const { portfolioStatus, refreshedAt, stockStatus } =
+    usePortfolioLivePriceStatus();
   const [query, setQuery] = useState("");
   const [broker, setBroker] = useState("all");
   const [assetType, setAssetType] = useState("all");
@@ -194,8 +200,8 @@ export function HoldingsTable({
                 setQuery(event.target.value);
                 setPage(1);
               }}
-              placeholder="Search holdings…"
-              aria-label="Search holdings"
+              placeholder={t("Search holdings…")}
+              aria-label={t("Search holdings")}
               className="pl-9"
             />
           </div>
@@ -206,11 +212,11 @@ export function HoldingsTable({
               setPage(1);
             }}
           >
-            <SelectTrigger aria-label="Filter by broker">
-              <SelectValue placeholder="All brokers" />
+            <SelectTrigger aria-label={t("Filter by broker")}>
+              <SelectValue placeholder={t("All brokers")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All brokers</SelectItem>
+              <SelectItem value="all">{t("All brokers")}</SelectItem>
               <SelectItem value="Binance">Binance</SelectItem>
               <SelectItem value="OKX">OKX</SelectItem>
               <SelectItem value="Schwab">Schwab</SelectItem>
@@ -224,15 +230,15 @@ export function HoldingsTable({
               setPage(1);
             }}
           >
-            <SelectTrigger aria-label="Filter by asset type">
-              <SelectValue placeholder="All asset types" />
+            <SelectTrigger aria-label={t("Filter by asset type")}>
+              <SelectValue placeholder={t("All asset types")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All asset types</SelectItem>
-              <SelectItem value="Crypto">Crypto</SelectItem>
-              <SelectItem value="Stock">Stocks</SelectItem>
-              <SelectItem value="ETF">ETFs</SelectItem>
-              <SelectItem value="Cash">Cash</SelectItem>
+              <SelectItem value="all">{t("All asset types")}</SelectItem>
+              <SelectItem value="Crypto">{t("Crypto")}</SelectItem>
+              <SelectItem value="Stock">{t("Stocks")}</SelectItem>
+              <SelectItem value="ETF">{t("ETFs")}</SelectItem>
+              <SelectItem value="Cash">{t("Cash")}</SelectItem>
             </SelectContent>
           </Select>
           <div className="flex items-center justify-end gap-2 text-[10px] text-muted-foreground md:col-span-2 xl:col-span-1">
@@ -247,10 +253,17 @@ export function HoldingsTable({
               )}
             />
             {portfolioStatus === "refreshing"
-              ? "Updating prices…"
+              ? t("Updating prices…")
               : portfolioStatus === "current"
-                ? `Prices checked ${refreshedAt ? new Date(refreshedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "now"}`
-                : "Price refresh delayed"}
+                ? t("Prices checked {time}", {
+                    time: refreshedAt
+                      ? new Date(refreshedAt).toLocaleTimeString(locale, {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : t("now"),
+                  })
+                : t("Price refresh delayed")}
           </div>
         </div>
       )}
@@ -264,21 +277,21 @@ export function HoldingsTable({
                 className="-ml-3 h-8 px-2 text-xs"
                 onClick={() => changeSort("symbol")}
               >
-                Asset {sortIcon("symbol")}
+                {t("Asset")} {sortIcon("symbol")}
               </Button>
             </TableHead>
-            <TableHead>Broker</TableHead>
+            <TableHead>{t("Broker")}</TableHead>
             <TableHead
               className={cn("text-right", compact && "hidden 2xl:table-cell")}
             >
-              Quantity
+              {t("Quantity")}
             </TableHead>
             <TableHead
               className={cn("text-right", compact && "hidden 2xl:table-cell")}
             >
-              Avg. cost
+              {t("Avg. cost")}
             </TableHead>
-            <TableHead className="text-right">Market price</TableHead>
+            <TableHead className="text-right">{t("Market price")}</TableHead>
             <TableHead className="text-right">
               <Button
                 variant="ghost"
@@ -286,7 +299,7 @@ export function HoldingsTable({
                 className="h-8 px-2 text-xs"
                 onClick={() => changeSort("marketValue")}
               >
-                Position value {sortIcon("marketValue")}
+                {t("Position value")} {sortIcon("marketValue")}
               </Button>
             </TableHead>
             <TableHead className="text-right">
@@ -296,7 +309,7 @@ export function HoldingsTable({
                 className="h-8 px-2 text-xs"
                 onClick={() => changeSort("dailyChange")}
               >
-                Today {sortIcon("dailyChange")}
+                {t("Today")} {sortIcon("dailyChange")}
               </Button>
             </TableHead>
             <TableHead className="pr-4 text-right">
@@ -306,7 +319,7 @@ export function HoldingsTable({
                 className="h-8 px-2 text-xs"
                 onClick={() => changeSort("gain")}
               >
-                Return {sortIcon("gain")}
+                {t("Return")} {sortIcon("gain")}
               </Button>
             </TableHead>
           </TableRow>
@@ -344,7 +357,14 @@ export function HoldingsTable({
                     okxLiveStatus === "live" ? (
                       <span
                         className="ml-1 size-1.5 rounded-full bg-emerald-400"
-                        title="Live crypto market price"
+                        title={t("Live crypto market price")}
+                      />
+                    ) : (holding.assetType === "Stock" ||
+                        holding.assetType === "ETF") &&
+                      stockStatus === "live" ? (
+                      <span
+                        className="ml-1 size-1.5 rounded-full bg-emerald-400"
+                        title={t("Live stock market price")}
                       />
                     ) : null}
                   </Badge>
@@ -402,7 +422,7 @@ export function HoldingsTable({
                   </p>
                   <p className="text-[10px] opacity-80">
                     {gainPercent === null
-                      ? "No cost basis"
+                      ? t("No cost basis")
                       : formatPercent(gainPercent)}
                   </p>
                 </TableCell>
@@ -415,7 +435,7 @@ export function HoldingsTable({
                 colSpan={8}
                 className="h-32 text-center text-muted-foreground"
               >
-                No holdings match these filters.
+                {t("No holdings match these filters.")}
               </TableCell>
             </TableRow>
           )}
@@ -423,9 +443,7 @@ export function HoldingsTable({
       </Table>
       {!compact && (
         <div className="flex items-center justify-between border-t border-border/70 px-4 py-3 text-xs text-muted-foreground">
-          <span>
-            {filtered.length} holding{filtered.length === 1 ? "" : "s"}
-          </span>
+          <span>{t("{count} holdings", { count: filtered.length })}</span>
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
@@ -435,10 +453,10 @@ export function HoldingsTable({
               onClick={() => setPage((value) => Math.max(1, value - 1))}
             >
               <ChevronLeft className="size-3.5" />
-              <span className="sr-only">Previous page</span>
+              <span className="sr-only">{t("Previous page")}</span>
             </Button>
             <span>
-              Page {page} of {totalPages}
+              {t("Page {page} of {totalPages}", { page, totalPages })}
             </span>
             <Button
               variant="outline"
@@ -450,7 +468,7 @@ export function HoldingsTable({
               }
             >
               <ChevronRight className="size-3.5" />
-              <span className="sr-only">Next page</span>
+              <span className="sr-only">{t("Next page")}</span>
             </Button>
           </div>
         </div>

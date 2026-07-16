@@ -1,8 +1,11 @@
+"use client";
+
 import type {
   AllocationSlice,
   SupportedCurrency,
 } from "@/modules/portfolio/types";
 import { formatCurrency } from "@/lib/format";
+import { useI18n } from "@/i18n/context";
 
 export function BrokerAllocation({
   data,
@@ -11,11 +14,12 @@ export function BrokerAllocation({
   data: AllocationSlice[];
   currency: SupportedCurrency;
 }) {
+  const { t } = useI18n();
   const total = data.reduce((sum, item) => sum + item.value, 0);
   if (data.length === 0 || total <= 0) {
     return (
       <p className="py-8 text-center text-xs text-muted-foreground">
-        No connected account value yet.
+        {t("No connected account value yet.")}
       </p>
     );
   }

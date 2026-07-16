@@ -3,6 +3,11 @@ import "server-only";
 import type { AssetType, TransactionType } from "@prisma/client";
 import { getDb } from "@/lib/db";
 import {
+  diffPositions,
+  summarizePositionDiff,
+  type PositionDiff,
+} from "@/modules/imports/services/import-position-diff";
+import {
   firstradeAccountReference,
   inferFirstradeAssetType,
   maskFirstradeFileName,
@@ -17,6 +22,15 @@ export interface FirstradeImportResult {
   accountName: string;
 }
 
+export interface FirstradeImportPreview {
+  accountName: string;
+  contentHash: string;
+  transactionsInFile: number;
+  newTransactions: number;
+  diff: PositionDiff;
+  summary: string[];
+}
+
 interface Position {
   assetId: string;
   quantity: number;
@@ -24,6 +38,89 @@ interface Position {
 }
 
 const EPSILON = 1e-8;
+
+interface PreviewTransaction {
+  externalId: string;
+  symbol: string | null;
+  assetType: AssetType | null;
+  type: TransactionType;
+  quantity: number | null;
+  unitPrice: number | null;
+  fee: number;
+  occurredAt: Date;
+}
+
+function assertOriginalFirstradeFileName(fileName: string): void {
+  if (!/FT_CSV_\d+\.csv$/i.test(fileName)) {
+    throw new Error(
+      "Import blocked: keep the original Firstrade FT_CSV_account.csv filename so holdings cannot be merged into the wrong account.",
+    );
+  }
+}
+
+function assertNoInvalidRows(parsed: ReturnType<typeof parseFirstradeCsv>) {
+  if (parsed.invalidRows.length > 0) {
+    throw new Error(
+      `Import blocked: ${parsed.invalidRows.length} invalid Firstrade row${parsed.invalidRows.length === 1 ? "" : "s"}. Fix or re-export the file before rebuilding holdings.`,
+    );
+  }
+}
+
+function reconstructPreviewPositions(transactions: PreviewTransaction[]) {
+  const positions = new Map<
+    string,
+    {
+      symbol: string;
+      assetType: AssetType;
+      quantity: number;
+      costBasis: number;
+    }
+  >();
+  for (const transaction of transactions.toSorted(
+    (a, b) =>
+      a.occurredAt.getTime() - b.occurredAt.getTime() ||
+      a.externalId.localeCompare(b.externalId),
+  )) {
+    if (
+      !transaction.symbol ||
+      !transaction.assetType ||
+      (transaction.type !== "BUY" && transaction.type !== "SELL") ||
+      transaction.quantity === null ||
+      transaction.unitPrice === null
+    ) {
+      continue;
+    }
+    const key = `${transaction.symbol}:${transaction.assetType}`;
+    const position = positions.get(key) ?? {
+      symbol: transaction.symbol,
+      assetType: transaction.assetType,
+      quantity: 0,
+      costBasis: 0,
+    };
+    if (transaction.type === "BUY") {
+      position.quantity += transaction.quantity;
+      position.costBasis +=
+        transaction.quantity * transaction.unitPrice + transaction.fee;
+    } else if (position.quantity > EPSILON) {
+      const sold = Math.min(transaction.quantity, position.quantity);
+      position.costBasis -= sold * (position.costBasis / position.quantity);
+      position.quantity -= transaction.quantity;
+      if (position.quantity <= EPSILON) {
+        position.quantity = 0;
+        position.costBasis = 0;
+      }
+    }
+    positions.set(key, position);
+  }
+  return [...positions.values()]
+    .filter((position) => position.quantity > EPSILON)
+    .map((position) => ({
+      symbol: position.symbol,
+      assetType: position.assetType,
+      quantity: position.quantity,
+      averageCost: position.costBasis / position.quantity,
+    }));
+}
 
 function cashEffect(transaction: {
   type: TransactionType;
@@ -47,12 +144,102 @@ function cashEffect(transaction: {
   }
 }
 
+export async function previewFirstradeCsvFile(
+  userId: string,
+  fileName: string,
+  csv: string,
+): Promise<FirstradeImportPreview> {
+  assertOriginalFirstradeFileName(fileName);
+  const parsed = parseFirstradeCsv(csv);
+  assertNoInvalidRows(parsed);
+  const reference = firstradeAccountReference(fileName);
+  const account = await getDb().investmentAccount.findFirst({
+    where: {
+      userId,
+      externalId: reference.externalId,
+      brokerConnection: { broker: "FIRSTRADE" },
+    },
+    include: {
+      holdings: { include: { asset: true } },
+      transactions: { include: { asset: true } },
+    },
+  });
+  const existingTransactions: PreviewTransaction[] =
+    account?.transactions.flatMap((transaction) =>
+      transaction.externalId
+        ? [
+            {
+              externalId: transaction.externalId,
+              symbol: transaction.asset?.symbol ?? null,
+              assetType: transaction.asset?.type ?? null,
+              type: transaction.type,
+              quantity:
+                transaction.quantity === null
+                  ? null
+                  : Number(transaction.quantity),
+              unitPrice:
+                transaction.unitPrice === null
+                  ? null
+                  : Number(transaction.unitPrice),
+              fee: Number(transaction.fee),
+              occurredAt: transaction.occurredAt,
+            },
+          ]
+        : [],
+    ) ?? [];
+  const merged = new Map(
+    existingTransactions.map((transaction) => [
+      transaction.externalId,
+      transaction,
+    ]),
+  );
+  let newTransactions = 0;
+  for (const transaction of parsed.transactions) {
+    if (!merged.has(transaction.externalId)) newTransactions += 1;
+    merged.set(transaction.externalId, {
+      externalId: transaction.externalId,
+      symbol: transaction.symbol ?? null,
+      assetType: transaction.symbol
+        ? inferFirstradeAssetType(transaction.assetName ?? transaction.symbol)
+        : null,
+      type: transaction.type,
+      quantity: transaction.quantity ?? null,
+      unitPrice: transaction.unitPrice ?? null,
+      fee: transaction.fee,
+      occurredAt: transaction.occurredAt,
+    });
+  }
+  const diff = diffPositions(
+    account?.holdings.map((holding) => ({
+      symbol: holding.asset.symbol,
+      assetType: holding.asset.type,
+      quantity: Number(holding.quantity),
+      averageCost:
+        holding.averageCost === null ? null : Number(holding.averageCost),
+    })) ?? [],
+    reconstructPreviewPositions([...merged.values()]),
+  );
+  return {
+    accountName: reference.displayName,
+    contentHash: parsed.contentHash,
+    transactionsInFile: parsed.transactions.length,
+    newTransactions,
+    diff,
+    summary: [
+      `${newTransactions} new transaction${newTransactions === 1 ? "" : "s"} · ${parsed.transactions.length - newTransactions} already known`,
+      ...summarizePositionDiff(diff),
+    ],
+  };
+}
+
 export async function importFirstradeCsvFile(
   userId: string,
   fileName: string,
   csv: string,
 ): Promise<FirstradeImportResult> {
+  assertOriginalFirstradeFileName(fileName);
   const parsed = parseFirstradeCsv(csv);
+  assertNoInvalidRows(parsed);
   if (parsed.transactions.length === 0) {
     throw new Error("No importable Firstrade transactions were found.");
   }

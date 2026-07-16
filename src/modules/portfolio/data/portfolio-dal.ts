@@ -3,6 +3,8 @@ import "server-only";
 import type {
   AssetType as DatabaseAssetType,
   ConnectionStatus as DatabaseConnectionStatus,
+  Prisma,
+  TransactionType as DatabaseTransactionType,
 } from "@prisma/client";
 import { getDb } from "@/lib/db";
 import { requireCurrentUserId } from "@/modules/auth/services/current-user";
@@ -17,11 +19,13 @@ import type {
 } from "@/modules/portfolio/types";
 import type { BrokerType } from "@prisma/client";
 import { isHoldingVisible } from "@/modules/portfolio/services/holding-visibility";
-import {
-  calculateAverageCost,
-  calculateDailyGainAmount,
-} from "@/modules/portfolio/services/performance";
+import { calculateDailyGainAmount } from "@/modules/portfolio/services/performance";
 import { buildConsolidatedPortfolioHistory } from "@/modules/portfolio/services/portfolio-history";
+import {
+  TRANSACTION_PAGE_SIZE,
+  type TransactionBrokerFilter,
+  type TransactionTypeFilter,
+} from "@/modules/portfolio/services/transaction-query";
 
 const colors = [
   "#f59e0b",
@@ -70,6 +74,118 @@ function brokerName(broker: BrokerType) {
   return "Firstrade" as const;
 }
 
+function databaseBroker(broker: Exclude<TransactionBrokerFilter, "all">) {
+  if (broker === "Binance") return "BINANCE" as const;
+  if (broker === "OKX") return "OKX" as const;
+  if (broker === "Schwab") return "SCHWAB" as const;
+  return "FIRSTRADE" as const;
+}
+
+function transactionType(
+  type: DatabaseTransactionType,
+): PortfolioTransaction["type"] {
+  if (type === "BUY") return "Buy";
+  if (type === "SELL") return "Sell";
+  if (type === "DEPOSIT") return "Deposit";
+  if (type === "WITHDRAWAL") return "Withdrawal";
+  if (type === "STAKING_REWARD") return "Staking reward";
+  if (type === "DIVIDEND") return "Dividend";
+  return "Other";
+}
+
+function databaseTransactionTypes(
+  type: Exclude<TransactionTypeFilter, "all">,
+): DatabaseTransactionType[] {
+  if (type === "Buy") return ["BUY"];
+  if (type === "Sell") return ["SELL"];
+  if (type === "Deposit") return ["DEPOSIT"];
+  if (type === "Withdrawal") return ["WITHDRAWAL"];
+  if (type === "Staking reward") return ["STAKING_REWARD"];
+  if (type === "Dividend") return ["DIVIDEND"];
+  return ["INTEREST", "FEE", "TRANSFER"];
+}
+
+interface TransactionPageInput {
+  page: number;
+  search: string;
+  broker: TransactionBrokerFilter;
+  type: TransactionTypeFilter;
+}
+
+export async function getTransactionPage({
+  page: requestedPage,
+  search,
+  broker,
+  type,
+}: TransactionPageInput) {
+  const userId = await requireCurrentUserId();
+  const db = getDb();
+  const where: Prisma.TransactionWhereInput = {
+    account: {
+      userId,
+      ...(broker === "all"
+        ? {}
+        : { brokerConnection: { broker: databaseBroker(broker) } }),
+    },
+    ...(type === "all" ? {} : { type: { in: databaseTransactionTypes(type) } }),
+    ...(search
+      ? {
+          OR: [
+            { asset: { symbol: { contains: search, mode: "insensitive" } } },
+            { asset: { name: { contains: search, mode: "insensitive" } } },
+            { description: { contains: search, mode: "insensitive" } },
+            { account: { name: { contains: search, mode: "insensitive" } } },
+          ],
+        }
+      : {}),
+  };
+
+  const [total, preferences, rates] = await Promise.all([
+    db.transaction.count({ where }),
+    db.user.findUnique({
+      where: { id: userId },
+      select: { baseCurrency: true },
+    }),
+    getLatestCurrencyRates(),
+  ]);
+  const totalPages = Math.max(1, Math.ceil(total / TRANSACTION_PAGE_SIZE));
+  const page = Math.min(requestedPage, totalPages);
+  const baseCurrency = preferences?.baseCurrency ?? "USD";
+  const transactions = await db.transaction.findMany({
+    where,
+    include: {
+      asset: true,
+      account: { include: { brokerConnection: true } },
+    },
+    orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
+    skip: (page - 1) * TRANSACTION_PAGE_SIZE,
+    take: TRANSACTION_PAGE_SIZE,
+  });
+
+  return {
+    page,
+    total,
+    totalPages,
+    transactions: transactions.map((transaction): PortfolioTransaction => ({
+      id: transaction.id,
+      symbol: transaction.asset?.symbol || transaction.currency,
+      name: transaction.asset?.name || transaction.description || "Transaction",
+      type: transactionType(transaction.type),
+      amount: convertCurrencyAmount(
+        Number(transaction.grossAmount),
+        transaction.currency,
+        baseCurrency,
+        rates,
+      ),
+      quantity:
+        transaction.quantity === null ? null : Number(transaction.quantity),
+      currency: baseCurrency,
+      broker: brokerName(transaction.account.brokerConnection.broker),
+      occurredAt: transaction.occurredAt.toISOString(),
+    })),
+  };
+}
+
 function allocation(values: Map<string, number>): AllocationSlice[] {
   return [...values.entries()]
     .filter(([, value]) => value > 0)
@@ -93,65 +209,39 @@ function portfolioAssetType(
 export async function getPortfolioData() {
   const userId = await requireCurrentUserId();
   const db = getDb();
-  const [
-    accounts,
-    transactions,
-    performanceTransactions,
-    connections,
-    snapshots,
-    preferences,
-    rates,
-  ] = await Promise.all([
-    db.investmentAccount.findMany({
-      where: { userId, isActive: true },
-      include: {
-        brokerConnection: true,
-        holdings: { include: { asset: true } },
-      },
-      orderBy: { name: "asc" },
-    }),
-    db.transaction.findMany({
-      where: { account: { userId } },
-      include: {
-        asset: true,
-        account: { include: { brokerConnection: true } },
-      },
-      orderBy: { occurredAt: "desc" },
-      take: 500,
-    }),
-    db.transaction.findMany({
-      where: {
-        account: { userId },
-        type: { in: ["BUY", "SELL"] },
-        assetId: { not: null },
-        quantity: { not: null },
-        unitPrice: { not: null },
-      },
-      select: {
-        accountId: true,
-        assetId: true,
-        type: true,
-        quantity: true,
-        unitPrice: true,
-        fee: true,
-        currency: true,
-      },
-      orderBy: [{ occurredAt: "asc" }, { createdAt: "asc" }],
-    }),
-    db.brokerConnection.findMany({
-      where: { userId },
-      orderBy: { createdAt: "asc" },
-    }),
-    db.portfolioSnapshot.findMany({
-      where: { userId },
-      orderBy: { capturedAt: "asc" },
-    }),
-    db.user.findUnique({
-      where: { id: userId },
-      select: { baseCurrency: true, hideSmallBalances: true },
-    }),
-    getLatestCurrencyRates(),
-  ]);
+  const [accounts, transactions, connections, snapshots, preferences, rates] =
+    await Promise.all([
+      db.investmentAccount.findMany({
+        where: { userId, isActive: true },
+        include: {
+          brokerConnection: true,
+          holdings: { include: { asset: true } },
+        },
+        orderBy: { name: "asc" },
+      }),
+      db.transaction.findMany({
+        where: { account: { userId } },
+        include: {
+          asset: true,
+          account: { include: { brokerConnection: true } },
+        },
+        orderBy: { occurredAt: "desc" },
+        take: 500,
+      }),
+      db.brokerConnection.findMany({
+        where: { userId },
+        orderBy: { createdAt: "asc" },
+      }),
+      db.portfolioSnapshot.findMany({
+        where: { userId },
+        orderBy: { capturedAt: "asc" },
+      }),
+      db.user.findUnique({
+        where: { id: userId },
+        select: { baseCurrency: true, hideSmallBalances: true },
+      }),
+      getLatestCurrencyRates(),
+    ]);
 
   const baseCurrency = preferences?.baseCurrency ?? "USD";
   const convert = (
@@ -210,20 +300,7 @@ export async function getPortfolioData() {
       id: transaction.id,
       symbol: transaction.asset?.symbol || transaction.currency,
       name: transaction.asset?.name || transaction.description || "Transaction",
-      type:
-        transaction.type === "BUY"
-          ? "Buy"
-          : transaction.type === "SELL"
-            ? "Sell"
-            : transaction.type === "DEPOSIT"
-              ? "Deposit"
-              : transaction.type === "WITHDRAWAL"
-                ? "Withdrawal"
-                : transaction.type === "STAKING_REWARD"
-                  ? "Staking reward"
-                  : transaction.type === "DIVIDEND"
-                    ? "Dividend"
-                    : "Other",
+      type: transactionType(transaction.type),
       amount: convert(Number(transaction.grossAmount), transaction.currency),
       quantity:
         transaction.quantity === null ? null : Number(transaction.quantity),
@@ -246,37 +323,6 @@ export async function getPortfolioData() {
     (sum, holding) => sum + (holding.unrealizedGain ?? 0),
     0,
   );
-  const realizedGroups = new Map<
-    string,
-    (typeof performanceTransactions)[number][]
-  >();
-  for (const transaction of performanceTransactions) {
-    if (!transaction.assetId) continue;
-    const key = `${transaction.accountId}:${transaction.assetId}`;
-    const group = realizedGroups.get(key) ?? [];
-    group.push(transaction);
-    realizedGroups.set(key, group);
-  }
-  let realizedGain = 0;
-  for (const group of realizedGroups.values()) {
-    const first = group[0];
-    if (!first) continue;
-    try {
-      const result = calculateAverageCost(
-        group.map((transaction) => ({
-          type: transaction.type as "BUY" | "SELL",
-          quantity: Number(transaction.quantity),
-          unitPrice: Number(transaction.unitPrice),
-          fee: Number(transaction.fee),
-        })),
-      );
-      realizedGain += convert(result.realizedGain, first.currency);
-    } catch {
-      // Partial broker exports can begin after a position was opened. Exclude
-      // those groups instead of presenting a fabricated realized return.
-    }
-  }
-
   const byAsset = new Map<string, number>();
   const byBroker = new Map<string, number>();
   for (const holding of calculationHoldings) {
@@ -316,7 +362,6 @@ export async function getPortfolioData() {
       totalValue,
       dailyGain,
       unrealizedGain,
-      realizedGain,
     },
     holdings,
     calculationHoldings,

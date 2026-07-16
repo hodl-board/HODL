@@ -13,6 +13,7 @@ import {
   WalletCards,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/i18n/context";
 
 export const navItems = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
@@ -31,12 +32,13 @@ export function Navigation({
   isAdmin?: boolean;
 }) {
   const pathname = usePathname();
+  const { t } = useI18n();
   const items = isAdmin
     ? [...navItems, { href: "/admin", label: "Admin", icon: ShieldCheck }]
     : navItems;
 
   return (
-    <nav aria-label="Main navigation" className="space-y-1">
+    <nav aria-label={t("Main navigation")} className="space-y-1">
       {items.map((item) => {
         const active =
           pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -54,7 +56,7 @@ export function Navigation({
             )}
           >
             <item.icon className="size-4" />
-            {item.label}
+            {t(item.label)}
           </Link>
         );
       })}
@@ -63,6 +65,7 @@ export function Navigation({
 }
 
 export function PortfolioNavBadge() {
+  const { t } = useI18n();
   return (
     <div className="flex items-center gap-3 rounded-xl border border-border/70 bg-card/60 p-3">
       <div className="grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">
@@ -70,10 +73,10 @@ export function PortfolioNavBadge() {
       </div>
       <div className="min-w-0">
         <p className="truncate text-xs font-medium text-foreground">
-          All portfolios
+          {t("All portfolios")}
         </p>
         <p className="text-[11px] text-muted-foreground">
-          Synchronized data · USD
+          {t("Synchronized data · USD")}
         </p>
       </div>
     </div>

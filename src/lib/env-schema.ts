@@ -20,6 +20,8 @@ const optionalEnvValue = <T extends z.ZodType>(schema: T) =>
   );
 
 export const serverEnvSchema = z.object({
+  APP_ENV: z.enum(["development", "test", "production"]).default("development"),
+  DEMO_ACCOUNT_ENABLED: z.enum(["true", "false"]).default("false"),
   DATABASE_URL: z.string().url(),
   AUTH_SECRET: z.string().min(32),
   AUTH_URL: z.string().url().optional(),

@@ -15,6 +15,7 @@ import {
 import { safeMfaCallback } from "@/modules/auth/services/mfa-callback";
 import { isMfaRequiredForSession } from "@/modules/auth/services/current-user";
 import { signOutCurrentUser } from "@/modules/auth/actions";
+import { getTranslations } from "@/i18n/server";
 
 export const metadata: Metadata = { title: "Verify your identity" };
 
@@ -24,6 +25,7 @@ export default async function MfaPage({
   searchParams: Promise<{ callbackUrl?: string }>;
 }) {
   const [session, params] = await Promise.all([auth(), searchParams]);
+  const { t } = await getTranslations();
   const callbackUrl = safeMfaCallback(params.callbackUrl);
   if (!session?.user?.id) {
     redirect(`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`);
@@ -43,23 +45,28 @@ export default async function MfaPage({
             <span className="mb-3 grid size-11 place-items-center rounded-xl bg-primary/12 text-primary">
               <LockKeyhole className="size-5" />
             </span>
-            <CardTitle className="text-2xl">Two-factor verification</CardTitle>
+            <CardTitle className="text-2xl">
+              {t("Two-factor verification")}
+            </CardTitle>
             <CardDescription className="max-w-sm">
-              Enter the code from your authenticator app to finish signing in as{" "}
-              {session.user.email}.
+              {t(
+                "Enter the code from your authenticator app to finish signing in as {email}.",
+                { email: session.user.email ?? "" },
+              )}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <MfaChallengeForm callbackUrl={callbackUrl} />
             <p className="mt-4 text-center text-[11px] leading-5 text-muted-foreground">
-              Lost your authenticator? Enter one of your single-use recovery
-              codes instead.
+              {t(
+                "Lost your authenticator? Enter one of your single-use recovery codes instead.",
+              )}
             </p>
           </CardContent>
         </Card>
         <form action={signOutCurrentUser} className="text-center">
           <Button type="submit" variant="ghost" size="sm">
-            Use a different account
+            {t("Use a different account")}
           </Button>
         </form>
       </div>

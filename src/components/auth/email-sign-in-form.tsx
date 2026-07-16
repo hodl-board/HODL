@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requestEmailSignInLink } from "@/modules/auth/actions";
 import { initialEmailSignInActionState } from "@/modules/auth/email-sign-in-action-state";
+import { useI18n } from "@/i18n/context";
 
 export function EmailSignInForm({
   callbackUrl,
@@ -19,12 +20,13 @@ export function EmailSignInForm({
     requestEmailSignInLink,
     initialEmailSignInActionState,
   );
+  const { t } = useI18n();
 
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="callbackUrl" value={callbackUrl} />
       <div className="grid gap-2">
-        <Label htmlFor="email">Email address</Label>
+        <Label htmlFor="email">{t("Email address")}</Label>
         <Input
           id="email"
           name="email"
@@ -51,7 +53,7 @@ export function EmailSignInForm({
         ) : (
           <Mail className="size-4" />
         )}
-        {pending ? "Sending secure link..." : "Email me a sign-in link"}
+        {pending ? t("Sending secure link...") : t("Email me a sign-in link")}
       </Button>
       {state.message ? (
         <p
@@ -63,7 +65,7 @@ export function EmailSignInForm({
               : "rounded-lg border border-primary/20 bg-primary/8 p-3 text-center text-xs leading-5 text-primary"
           }
         >
-          {state.message}
+          {t(state.message)}
         </p>
       ) : null}
     </form>

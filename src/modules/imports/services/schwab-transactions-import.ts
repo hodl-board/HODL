@@ -33,6 +33,11 @@ export async function importSchwabTransactionsCsvFile(
   csv: string,
 ): Promise<SchwabTransactionsImportResult> {
   const parsed = parseSchwabTransactionsCsv(fileName, csv);
+  if (parsed.invalidRows.length > 0) {
+    throw new Error(
+      `Import blocked: ${parsed.invalidRows.length} invalid Schwab transaction row${parsed.invalidRows.length === 1 ? "" : "s"}. Fix or re-export the file before importing it.`,
+    );
+  }
   if (parsed.transactions.length === 0) {
     throw new Error("No importable Schwab transactions were found.");
   }

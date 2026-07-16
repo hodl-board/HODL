@@ -7,17 +7,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { verifyMfaChallengeAction } from "@/modules/auth/mfa-actions";
 import { initialMfaVerificationActionState } from "@/modules/auth/mfa-action-state";
+import { useI18n } from "@/i18n/context";
 
 export function MfaChallengeForm({ callbackUrl }: { callbackUrl: string }) {
   const [state, action, pending] = useActionState(
     verifyMfaChallengeAction,
     initialMfaVerificationActionState,
   );
+  const { t } = useI18n();
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="callbackUrl" value={callbackUrl} />
       <div className="grid gap-2">
-        <Label htmlFor="mfa-code">Authenticator or recovery code</Label>
+        <Label htmlFor="mfa-code">{t("Authenticator or recovery code")}</Label>
         <Input
           id="mfa-code"
           name="code"
@@ -39,10 +41,11 @@ export function MfaChallengeForm({ callbackUrl }: { callbackUrl: string }) {
           className="mt-0.5 size-4 accent-primary"
         />
         <span className="grid gap-0.5">
-          <span className="text-sm font-medium">Trust this device</span>
+          <span className="text-sm font-medium">{t("Trust this device")}</span>
           <span className="text-xs leading-5 text-muted-foreground">
-            Skip MFA at sign-in on this device for 30 days. Do not use this on a
-            shared device.
+            {t(
+              "Skip MFA at sign-in on this device for 30 days. Do not use this on a shared device.",
+            )}
           </span>
         </span>
       </label>
@@ -52,11 +55,11 @@ export function MfaChallengeForm({ callbackUrl }: { callbackUrl: string }) {
         ) : (
           <ShieldCheck className="size-4" />
         )}
-        Verify and continue
+        {pending ? t("Verifying...") : t("Verify and continue")}
       </Button>
       {state.message ? (
         <p role="alert" className="text-center text-xs text-rose-300">
-          {state.message}
+          {t(state.message)}
         </p>
       ) : null}
     </form>

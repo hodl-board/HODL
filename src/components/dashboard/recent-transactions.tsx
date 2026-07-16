@@ -1,3 +1,5 @@
+"use client";
+
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -7,6 +9,7 @@ import {
 } from "lucide-react";
 import { formatCurrency, formatQuantity } from "@/lib/format";
 import type { PortfolioTransaction } from "@/modules/portfolio/types";
+import { useI18n } from "@/i18n/context";
 
 const typeIcons = {
   Buy: ArrowDownLeft,
@@ -20,14 +23,17 @@ const typeIcons = {
 
 export function RecentTransactions({
   transactions,
+  emptyMessage = "No synchronized transactions yet.",
 }: {
   transactions: PortfolioTransaction[];
+  emptyMessage?: string;
 }) {
+  const { t, locale } = useI18n();
   return (
     <div className="divide-y divide-border/70">
       {transactions.length === 0 && (
         <p className="py-8 text-center text-xs text-muted-foreground">
-          No synchronized transactions yet.
+          {t(emptyMessage)}
         </p>
       )}
       {transactions.map((transaction) => {
@@ -42,11 +48,11 @@ export function RecentTransactions({
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-medium">
-                {transaction.type} · {transaction.symbol}
+                {t(transaction.type)} · {transaction.symbol}
               </p>
               <p className="text-[11px] text-muted-foreground">
                 {transaction.broker} ·{" "}
-                {new Intl.DateTimeFormat("en-US", {
+                {new Intl.DateTimeFormat(locale, {
                   month: "short",
                   day: "numeric",
                 }).format(new Date(transaction.occurredAt))}

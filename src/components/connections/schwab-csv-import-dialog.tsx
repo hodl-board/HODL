@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { importSchwabCsv } from "@/modules/imports/schwab-actions";
 import { initialSchwabImportState } from "@/modules/imports/schwab-import-state";
+import { useI18n } from "@/i18n/context";
 
 const SCHWAB_POSITIONS_URL =
   "https://client.schwab.com/app/accounts/positions/#/";
@@ -38,6 +39,7 @@ function CsvDropZone({
   onSelect: (file: File | null) => void;
   emptyLabel: string;
 }) {
+  const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
 
@@ -84,7 +86,7 @@ function CsvDropZone({
             {file.name}
           </span>
           <span className="mt-1 text-[11px] text-muted-foreground">
-            {(file.size / 1024).toFixed(1)} KB · Click to replace
+            {(file.size / 1024).toFixed(1)} KB · {t("Click to replace")}
           </span>
         </>
       ) : (
@@ -98,6 +100,7 @@ function CsvDropZone({
 }
 
 export function SchwabCsvImportDialog({ imported }: { imported: boolean }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [positionsFile, setPositionsFile] = useState<File | null>(null);
   const [transactionsFile, setTransactionsFile] = useState<File | null>(null);
@@ -106,36 +109,43 @@ export function SchwabCsvImportDialog({ imported }: { imported: boolean }) {
     initialSchwabImportState,
   );
 
+  function submit(formData: FormData) {
+    if (positionsFile) formData.set("positionsCsvFile", positionsFile);
+    if (transactionsFile) formData.set("transactionsCsvFile", transactionsFile);
+    action(formData);
+  }
+
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
         <Button variant="outline" className="flex-1">
           <UploadCloud className="size-3.5" />
-          {imported ? "Update from CSV" : "Import positions"}
+          {imported ? t("Update from CSV") : t("Import positions")}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent className="max-h-[90vh] overflow-y-auto sm:!max-w-2xl">
         <AlertDialogHeader className="items-start text-left">
-          <AlertDialogTitle>Import Schwab account data</AlertDialogTitle>
+          <AlertDialogTitle>{t("Import Schwab account data")}</AlertDialogTitle>
           <AlertDialogDescription>
-            Import a positions snapshot, transaction history, or both. Files are
-            matched to the Schwab account ending in the export and never merged
-            with another broker holding the same symbol.
+            {t(
+              "Import a positions snapshot, transaction history, or both. Files are matched to the Schwab account ending in the export and never merged with another broker holding the same symbol.",
+            )}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <form action={action} className="space-y-3">
+        <form action={submit} className="space-y-3">
           <section className="grid grid-cols-[2rem_1fr] gap-x-3 rounded-xl border border-border/70 bg-background/30 p-3.5">
             <span className="grid size-8 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
               1
             </span>
             <div>
               <h3 className="text-sm font-medium">
-                Export your Schwab positions
+                {t("Export your Schwab positions")}
               </h3>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                Open Schwab Positions, select the account, then use Export to
-                download the Individual-Positions CSV.
+                {t(
+                  "Open Schwab Positions, select the account, then use Export to download the Individual-Positions CSV.",
+                )}
               </p>
               <Button
                 asChild
@@ -145,7 +155,7 @@ export function SchwabCsvImportDialog({ imported }: { imported: boolean }) {
                 className="mt-3"
               >
                 <a href={SCHWAB_POSITIONS_URL} target="_blank" rel="noreferrer">
-                  Open Schwab positions
+                  {t("Open Schwab positions")}
                   <ExternalLink className="size-3.5" />
                 </a>
               </Button>
@@ -157,16 +167,19 @@ export function SchwabCsvImportDialog({ imported }: { imported: boolean }) {
               2
             </span>
             <div className="min-w-0">
-              <h3 className="text-sm font-medium">Upload the CSV</h3>
+              <h3 className="text-sm font-medium">{t("Upload the CSV")}</h3>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                Drop the original positions CSV below. You may import this file,
-                the transactions file in step 4, or both. Maximum size: 5 MB.
+                {t(
+                  "Drop the original positions CSV below. You may import this file, the transactions file in step 4, or both. Maximum size: 5 MB.",
+                )}
               </p>
               <CsvDropZone
                 name="positionsCsvFile"
                 file={positionsFile}
                 onSelect={setPositionsFile}
-                emptyLabel="Drop the positions CSV here, or click to choose"
+                emptyLabel={t(
+                  "Drop the positions CSV here, or click to choose",
+                )}
               />
             </div>
           </section>
@@ -177,11 +190,12 @@ export function SchwabCsvImportDialog({ imported }: { imported: boolean }) {
             </span>
             <div>
               <h3 className="text-sm font-medium">
-                Export your Schwab transactions
+                {t("Export your Schwab transactions")}
               </h3>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                Open Schwab History, choose the same account and date range,
-                then export the transactions CSV.
+                {t(
+                  "Open Schwab History, choose the same account and date range, then export the transactions CSV.",
+                )}
               </p>
               <Button
                 asChild
@@ -195,7 +209,7 @@ export function SchwabCsvImportDialog({ imported }: { imported: boolean }) {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Open Schwab history
+                  {t("Open Schwab history")}
                   <ExternalLink className="size-3.5" />
                 </a>
               </Button>
@@ -208,37 +222,49 @@ export function SchwabCsvImportDialog({ imported }: { imported: boolean }) {
             </span>
             <div className="min-w-0">
               <h3 className="text-sm font-medium">
-                Upload the transactions CSV
+                {t("Upload the transactions CSV")}
               </h3>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                Overlapping exports are safe: previously imported transactions
-                are recognized and not duplicated. Maximum size: 5 MB.
+                {t(
+                  "Overlapping exports are safe: previously imported transactions are recognized and not duplicated. Maximum size: 5 MB.",
+                )}
               </p>
               <CsvDropZone
                 name="transactionsCsvFile"
                 file={transactionsFile}
                 onSelect={setTransactionsFile}
-                emptyLabel="Drop the transactions CSV here, or click to choose"
+                emptyLabel={t(
+                  "Drop the transactions CSV here, or click to choose",
+                )}
               />
             </div>
           </section>
 
           {state.message ? (
-            <p
+            <div
               role="status"
               className={cn(
                 "rounded-lg border p-3 text-xs",
                 state.status === "success"
                   ? "border-emerald-400/20 bg-emerald-400/8 text-emerald-300"
-                  : "border-rose-400/20 bg-rose-400/8 text-rose-300",
+                  : state.status === "preview"
+                    ? "border-amber-400/20 bg-amber-400/8 text-amber-200"
+                    : "border-rose-400/20 bg-rose-400/8 text-rose-300",
               )}
             >
-              {state.message}
-            </p>
+              <p>{t(state.message)}</p>
+              {state.previewLines ? (
+                <ul className="mt-2 list-disc space-y-1 pl-4">
+                  {state.previewLines.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
           ) : null}
 
           <AlertDialogFooter className="mx-0 mb-0 -mr-4 -ml-4">
-            <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
+            <AlertDialogCancel type="button">{t("Cancel")}</AlertDialogCancel>
             <Button
               type="submit"
               disabled={(!positionsFile && !transactionsFile) || pending}
@@ -248,7 +274,13 @@ export function SchwabCsvImportDialog({ imported }: { imported: boolean }) {
               ) : (
                 <UploadCloud className="size-3.5" />
               )}
-              {pending ? "Importing…" : "Import selected CSVs"}
+              {pending
+                ? state.status === "preview"
+                  ? t("Confirming…")
+                  : t("Checking…")
+                : state.status === "preview"
+                  ? t("Confirm import")
+                  : t("Preview changes")}
             </Button>
           </AlertDialogFooter>
         </form>

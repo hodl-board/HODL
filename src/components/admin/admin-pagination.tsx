@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/i18n/context";
 
 interface AdminPaginationProps {
   basePath: string;
@@ -29,32 +32,36 @@ export function AdminPagination({
   totalPages,
   query,
 }: AdminPaginationProps) {
+  const { t } = useI18n();
   return (
     <div className="flex items-center justify-between border-t border-border/70 px-4 py-3">
       <p className="text-xs text-muted-foreground">
-        Page {Math.min(page, totalPages)} of {totalPages}
+        {t("Page {page} of {totalPages}", {
+          page: Math.min(page, totalPages),
+          totalPages,
+        })}
       </p>
       <div className="flex gap-2">
         {page > 1 ? (
           <Button asChild variant="outline" size="sm">
             <Link href={pageUrl(basePath, page - 1, query)}>
-              <ChevronLeft className="size-3.5" /> Previous
+              <ChevronLeft className="size-3.5" /> {t("Previous")}
             </Link>
           </Button>
         ) : (
           <Button variant="outline" size="sm" disabled>
-            <ChevronLeft className="size-3.5" /> Previous
+            <ChevronLeft className="size-3.5" /> {t("Previous")}
           </Button>
         )}
         {page < totalPages ? (
           <Button asChild variant="outline" size="sm">
             <Link href={pageUrl(basePath, page + 1, query)}>
-              Next <ChevronRight className="size-3.5" />
+              {t("Next")} <ChevronRight className="size-3.5" />
             </Link>
           </Button>
         ) : (
           <Button variant="outline" size="sm" disabled>
-            Next <ChevronRight className="size-3.5" />
+            {t("Next")} <ChevronRight className="size-3.5" />
           </Button>
         )}
       </div>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Activity, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/i18n/context";
 
 const adminTabs = [
   { href: "/admin/users", label: "Users", icon: Users },
@@ -12,8 +13,9 @@ const adminTabs = [
 
 export function AdminTabs() {
   const pathname = usePathname();
+  const { t } = useI18n();
   return (
-    <nav aria-label="Admin sections" className="flex gap-1">
+    <nav aria-label={t("Admin sections")} className="flex gap-1">
       {adminTabs.map((tab) => {
         const active = pathname.startsWith(tab.href);
         return (
@@ -29,7 +31,7 @@ export function AdminTabs() {
             )}
           >
             <tab.icon className="size-3.5" />
-            {tab.label}
+            {t(tab.label)}
           </Link>
         );
       })}

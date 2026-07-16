@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleDollarSign, Coins, TrendingUp, WalletCards } from "lucide-react";
+import { CircleDollarSign, TrendingUp, WalletCards } from "lucide-react";
 import { MetricCard } from "@/components/dashboard/metric-card";
 import {
   useLiveHoldings,
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { calculateDailyGainAmount } from "@/modules/portfolio/services/performance";
 import type { PortfolioHolding } from "@/modules/portfolio/types";
 import type { SupportedCurrency } from "@/modules/portfolio/types";
+import { useI18n } from "@/i18n/context";
 
 function signedCurrency(value: number, currency: SupportedCurrency): string {
   const formatted = formatCurrency(value, currency);
@@ -27,61 +28,65 @@ function portfolioMetrics(holdings: PortfolioHolding[]) {
       sum + calculateDailyGainAmount(holding.marketValue, holding.dailyChange),
     0,
   );
-  const unrealizedGain = holdings.reduce(
-    (sum, holding) => sum + (holding.unrealizedGain ?? 0),
+  const currentProfitLoss = holdings.reduce(
+    (sum, holding) =>
+      sum +
+      (holding.averageCost === null
+        ? 0
+        : holding.quantity * (holding.marketPrice - holding.averageCost)),
     0,
   );
-  return { totalValue, dailyGain, unrealizedGain };
+  const costBasis = holdings.reduce(
+    (sum, holding) =>
+      sum +
+      (holding.averageCost === null
+        ? 0
+        : holding.quantity * holding.averageCost),
+    0,
+  );
+  return { totalValue, dailyGain, currentProfitLoss, costBasis };
 }
 
 export function LivePortfolioMetrics({
   holdings,
-  realizedGain,
   currency,
 }: {
   holdings: PortfolioHolding[];
-  realizedGain: number;
   currency: SupportedCurrency;
 }) {
+  const { t } = useI18n();
   const liveHoldings = useLiveHoldings(holdings);
-  const { totalValue, dailyGain, unrealizedGain } =
+  const { totalValue, dailyGain, currentProfitLoss, costBasis } =
     portfolioMetrics(liveHoldings);
-  const costBasis = totalValue - unrealizedGain;
   const dailyBase = totalValue - dailyGain;
   const dailyRate = dailyBase > 0 ? dailyGain / dailyBase : 0;
-  const unrealizedRate = costBasis > 0 ? unrealizedGain / costBasis : 0;
+  const totalProfitLossRate = costBasis > 0 ? currentProfitLoss / costBasis : 0;
 
   return (
     <section
-      aria-label="Portfolio summary"
-      className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+      aria-label={t("Portfolio summary")}
+      className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
     >
       <MetricCard
         featured
-        label="Total portfolio value"
+        label={t("Total portfolio value")}
         value={formatCurrency(totalValue, currency)}
         change={formatPercent(dailyRate)}
-        helper="today"
+        helper={t("today")}
         icon={WalletCards}
       />
       <MetricCard
-        label="Daily gain"
+        label={t("Daily gain")}
         value={signedCurrency(dailyGain, currency)}
         change={formatPercent(dailyRate)}
-        helper="vs. yesterday"
+        helper={t("vs. yesterday")}
         icon={TrendingUp}
       />
       <MetricCard
-        label="Unrealized gain"
-        value={signedCurrency(unrealizedGain, currency)}
-        change={formatPercent(unrealizedRate)}
-        helper="open positions"
-        icon={Coins}
-      />
-      <MetricCard
-        label="Realized gain"
-        value={signedCurrency(realizedGain, currency)}
-        helper="completed trades"
+        label={t("Total profit / loss")}
+        value={signedCurrency(currentProfitLoss, currency)}
+        change={formatPercent(totalProfitLossRate)}
+        helper={t("current holdings")}
         icon={CircleDollarSign}
       />
     </section>
@@ -95,12 +100,15 @@ export function LivePortfolioValue({
   holdings: PortfolioHolding[];
   currency: SupportedCurrency;
 }) {
+  const { t } = useI18n();
   const liveHoldings = useLiveHoldings(holdings);
-  const { portfolioStatus, okxStatus } = usePortfolioLivePriceStatus();
-  const { totalValue, unrealizedGain } = portfolioMetrics(liveHoldings);
-  const costBasis = totalValue - unrealizedGain;
-  const unrealizedRate = costBasis > 0 ? unrealizedGain / costBasis : 0;
+  const { portfolioStatus, okxStatus, stockStatus } =
+    usePortfolioLivePriceStatus();
+  const { totalValue, currentProfitLoss, costBasis } =
+    portfolioMetrics(liveHoldings);
+  const unrealizedRate = costBasis > 0 ? currentProfitLoss / costBasis : 0;
   const okxLive = okxStatus === "live";
+  const stockLive = stockStatus === "live";
 
   return (
     <div className="mb-1 flex flex-wrap items-end justify-between gap-3">
@@ -111,30 +119,30 @@ export function LivePortfolioValue({
         <p
           className={cn(
             "mb-0.5 text-xs",
-            unrealizedGain >= 0 ? "text-emerald-400" : "text-rose-400",
+            currentProfitLoss >= 0 ? "text-emerald-400" : "text-rose-400",
           )}
         >
-          {unrealizedGain > 0 ? "+" : ""}
-          {formatCurrency(unrealizedGain, currency)} ·{" "}
-          {formatPercent(unrealizedRate)} open return
+          {currentProfitLoss > 0 ? "+" : ""}
+          {formatCurrency(currentProfitLoss, currency)} ·{" "}
+          {formatPercent(unrealizedRate)} {t("open return")}
         </p>
       </div>
       <span className="mb-0.5 inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
         <span
           className={cn(
             "size-1.5 rounded-full",
-            okxLive || portfolioStatus === "current"
+            okxLive || stockLive || portfolioStatus === "current"
               ? "bg-emerald-400 animate-pulse"
               : "bg-amber-400",
           )}
         />
         {portfolioStatus === "refreshing"
-          ? "Updating prices"
-          : okxLive
-            ? "Live OKX · prices checked"
+          ? t("Updating prices")
+          : okxLive || stockLive
+            ? t("Live market prices")
             : portfolioStatus === "current"
-              ? "Prices checked just now"
-              : "Using last prices"}
+              ? t("Prices checked just now")
+              : t("Using last prices")}
       </span>
     </div>
   );

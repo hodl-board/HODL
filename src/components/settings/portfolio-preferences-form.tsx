@@ -16,6 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { initialPortfolioPreferenceActionState } from "@/modules/portfolio/portfolio-preference-action-state";
 import { updatePortfolioPreferencesAction } from "@/modules/portfolio/preferences-actions";
 import type { SupportedCurrency } from "@/modules/portfolio/types";
+import { useI18n } from "@/i18n/context";
 
 export function PortfolioPreferencesForm({
   baseCurrency,
@@ -24,6 +25,7 @@ export function PortfolioPreferencesForm({
   baseCurrency: SupportedCurrency;
   hideSmallBalances: boolean;
 }) {
+  const { t } = useI18n();
   const [currency, setCurrency] = useState(baseCurrency);
   const [hideSmall, setHideSmall] = useState(hideSmallBalances);
   const [state, action, pending] = useActionState(
@@ -34,7 +36,7 @@ export function PortfolioPreferencesForm({
   return (
     <div className="space-y-5">
       <div className="grid gap-2">
-        <Label htmlFor="base-currency">Base currency</Label>
+        <Label htmlFor="base-currency">{t("Base currency")}</Label>
         <Select
           value={currency}
           onValueChange={(value) => setCurrency(value as SupportedCurrency)}
@@ -43,36 +45,42 @@ export function PortfolioPreferencesForm({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="USD">USD — US Dollar</SelectItem>
-            <SelectItem value="HKD">HKD — Hong Kong Dollar</SelectItem>
-            <SelectItem value="CNY">CNY — Chinese Yuan</SelectItem>
-            <SelectItem value="USDT">USDT — Tether</SelectItem>
+            <SelectItem value="USD">USD — {t("US Dollar")}</SelectItem>
+            <SelectItem value="HKD">HKD — {t("Hong Kong Dollar")}</SelectItem>
+            <SelectItem value="CNY">CNY — {t("Chinese Yuan")}</SelectItem>
+            <SelectItem value="USDT">USDT — {t("Tether")}</SelectItem>
           </SelectContent>
         </Select>
         <p className="text-[11px] text-muted-foreground">
-          Portfolio values use the latest available reference rate. Rates are
-          refreshed hourly; USDT is valued at 1 USD.
+          {t(
+            "Portfolio values use the latest available reference rate. Rates are refreshed hourly; USDT is valued at 1 USD.",
+          )}
         </p>
       </div>
       <div className="grid gap-2">
-        <Label htmlFor="cost-method">Cost basis method</Label>
+        <Label htmlFor="cost-method">{t("Cost basis method")}</Label>
         <Input
           id="cost-method"
-          value="Average cost"
+          value={t("Average cost")}
           readOnly
           className="max-w-xs"
         />
         <p className="text-[11px] text-muted-foreground">
-          Buys include fees in cost basis; sell fees reduce realized proceeds.
+          {t(
+            "Buys include fees in cost basis; sell fees reduce realized proceeds.",
+          )}
         </p>
       </div>
       <div className="space-y-3 rounded-lg border p-4">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <Label htmlFor="hide-small-balances">Hide balances below $1</Label>
+            <Label htmlFor="hide-small-balances">
+              {t("Hide balances below $1")}
+            </Label>
             <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
-              Hide small positions across portfolio views. Imported holdings and
-              transactions are not deleted.
+              {t(
+                "Hide small positions across portfolio views. Imported holdings and transactions are not deleted.",
+              )}
             </p>
           </div>
           <Switch
@@ -93,7 +101,9 @@ export function PortfolioPreferencesForm({
               : "text-xs text-muted-foreground"
           }
         >
-          {state.message || "Negative-value positions are always hidden."}
+          {state.message
+            ? t(state.message)
+            : t("Negative-value positions are always hidden.")}
         </p>
         <form action={action}>
           <input type="hidden" name="baseCurrency" value={currency} />
@@ -106,7 +116,7 @@ export function PortfolioPreferencesForm({
             {pending ? (
               <LoaderCircle className="size-3.5 animate-spin" />
             ) : null}
-            Save changes
+            {t("Save changes")}
           </Button>
         </form>
       </div>

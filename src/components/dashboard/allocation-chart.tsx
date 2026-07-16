@@ -12,6 +12,7 @@ import type {
   AllocationSlice,
   SupportedCurrency,
 } from "@/modules/portfolio/types";
+import { useI18n } from "@/i18n/context";
 
 export function AllocationChart({
   data,
@@ -22,10 +23,11 @@ export function AllocationChart({
   total: number;
   currency: SupportedCurrency;
 }) {
+  const { t, locale } = useI18n();
   if (data.length === 0 || total <= 0) {
     return (
       <p className="py-12 text-center text-xs text-muted-foreground">
-        Connect and sync an account to see allocation.
+        {t("Connect and sync an account to see allocation.")}
       </p>
     );
   }
@@ -33,7 +35,7 @@ export function AllocationChart({
   const config = Object.fromEntries(
     data.map((slice) => [
       slice.name,
-      { label: slice.name, color: slice.color },
+      { label: t(slice.name), color: slice.color },
     ]),
   ) satisfies ChartConfig;
 
@@ -50,7 +52,9 @@ export function AllocationChart({
                 hideLabel
                 formatter={(value, name) => (
                   <div className="flex min-w-28 items-center justify-between gap-4">
-                    <span className="text-muted-foreground">{name}</span>
+                    <span className="text-muted-foreground">
+                      {t(String(name))}
+                    </span>
                     <span className="font-mono">
                       {formatCurrency(Number(value), currency, true)}
                     </span>
@@ -78,7 +82,7 @@ export function AllocationChart({
             textAnchor="middle"
             className="fill-muted-foreground text-[9px]"
           >
-            TOTAL
+            {t("TOTAL")}
           </text>
           <text
             x="50%"
@@ -97,9 +101,11 @@ export function AllocationChart({
               className="size-2 rounded-full"
               style={{ background: slice.color }}
             />
-            <span className="flex-1 text-muted-foreground">{slice.name}</span>
+            <span className="flex-1 text-muted-foreground">
+              {t(slice.name)}
+            </span>
             <span className="font-mono tabular-nums">
-              {formatPercentValue(slice.value / total)}
+              {formatPercentValue(slice.value / total, locale)}
             </span>
           </div>
         ))}
@@ -108,8 +114,8 @@ export function AllocationChart({
   );
 }
 
-function formatPercentValue(value: number): string {
-  return new Intl.NumberFormat("en-US", {
+function formatPercentValue(value: number, locale: string): string {
+  return new Intl.NumberFormat(locale, {
     style: "percent",
     maximumFractionDigits: 0,
   }).format(value);

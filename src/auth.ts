@@ -1,10 +1,15 @@
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import Resend from "next-auth/providers/resend";
+import Credentials from "next-auth/providers/credentials";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import type { AdapterUser } from "@auth/core/adapters";
 import { getDb, getLazyDb } from "@/lib/db";
 import { resolveLoginSessionId } from "@/modules/auth/services/login-session-id";
+import {
+  DEMO_ACCOUNT_EMAIL,
+  isDemoAccountEnabled,
+} from "@/modules/auth/services/demo-account";
 import { sendEmailSignInLink } from "@/modules/email/services/email-sign-in-link";
 import { sendWelcomeEmail } from "@/modules/email/services/welcome-email";
 
@@ -55,6 +60,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         });
       },
     }),
+    ...(isDemoAccountEnabled()
+      ? [
+          Credentials({
+            id: "demo",
+            name: "Demo account",
+            credentials: {},
+            async authorize() {
+              return getDb().user.findUnique({
+                where: { email: DEMO_ACCOUNT_EMAIL },
+              });
+            },
+          }),
+        ]
+      : []),
   ],
   callbacks: {
     async signIn({ account, profile }) {
@@ -62,6 +81,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return (
           profile?.email_verified === true && typeof profile.email === "string"
         );
+      }
+      if (account?.provider === "demo") {
+        return isDemoAccountEnabled();
       }
       return account?.provider === "resend";
     },

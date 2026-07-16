@@ -1,12 +1,18 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import useSWR from "swr";
 import {
   applyOkxLivePrices,
   type OkxLivePrice,
   type OkxLiveStreamStatus,
 } from "@/modules/market-prices/okx-live-prices";
 import { PORTFOLIO_PRICES_UPDATED_EVENT } from "@/modules/market-prices/portfolio-live-events";
+import {
+  applyStockLivePrices,
+  type StockLivePrice,
+  type StockLivePriceStatus,
+} from "@/modules/market-prices/stock-live-prices";
 import type { PortfolioHolding } from "@/modules/portfolio/types";
 
 interface OkxLivePriceContextValue {
@@ -16,6 +22,8 @@ interface OkxLivePriceContextValue {
   storedHoldings: ReadonlyMap<string, StoredLiveHolding>;
   portfolioStatus: PortfolioPriceStatus;
   refreshedAt: string | null;
+  stockPrices: ReadonlyMap<string, StockLivePrice>;
+  stockStatus: StockLivePriceStatus;
 }
 
 interface StoredLiveHolding {
@@ -38,6 +46,11 @@ interface CryptoLiveResponse {
   prices: OkxLivePrice[];
 }
 
+interface StockLiveResponse {
+  prices: StockLivePrice[];
+  asOf: string;
+}
+
 const PORTFOLIO_PRICE_REFRESH_MS = 60_000;
 const CRYPTO_PRICE_REFRESH_MS = 2_000;
 
@@ -48,16 +61,26 @@ const OkxLivePriceContext = createContext<OkxLivePriceContextValue>({
   storedHoldings: new Map(),
   portfolioStatus: "refreshing",
   refreshedAt: null,
+  stockPrices: new Map(),
+  stockStatus: "connecting",
 });
+
+async function fetchJson<T>(url: string): Promise<T> {
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) throw new Error("Live price refresh failed.");
+  return (await response.json()) as T;
+}
 
 export function OkxLivePriceProvider({
   children,
   usdToBaseRate,
   cryptoSymbols,
+  stockSymbols,
 }: {
   children: React.ReactNode;
   usdToBaseRate: number;
   cryptoSymbols: string[];
+  stockSymbols: string[];
 }) {
   const [prices, setPrices] = useState<Map<string, OkxLivePrice>>(new Map());
   const [status, setStatus] = useState<OkxLiveStreamStatus>("connecting");
@@ -67,6 +90,48 @@ export function OkxLivePriceProvider({
   const [portfolioStatus, setPortfolioStatus] =
     useState<PortfolioPriceStatus>("refreshing");
   const [refreshedAt, setRefreshedAt] = useState<string | null>(null);
+  const uniqueStockSymbols = useMemo(
+    () =>
+      [...new Set(stockSymbols.map((symbol) => symbol.toUpperCase()))].sort(),
+    [stockSymbols],
+  );
+  const stockSymbolsKey = uniqueStockSymbols.join(",");
+  const stockRefreshInterval = Math.max(
+    5_000,
+    uniqueStockSymbols.length * 1_100,
+  );
+  const { data: stockData, error: stockError } = useSWR<StockLiveResponse>(
+    stockSymbolsKey
+      ? `/api/market-prices/stocks?symbols=${encodeURIComponent(stockSymbolsKey)}`
+      : null,
+    fetchJson,
+    {
+      refreshInterval: stockRefreshInterval,
+      refreshWhenHidden: false,
+      refreshWhenOffline: false,
+      revalidateOnFocus: true,
+      revalidateOnReconnect: true,
+      keepPreviousData: true,
+    },
+  );
+  const stockPrices = useMemo(
+    () =>
+      new Map(
+        (stockData?.prices ?? []).map((price) => [
+          price.symbol.toUpperCase(),
+          price,
+        ]),
+      ),
+    [stockData],
+  );
+  const stockStatus: StockLivePriceStatus =
+    uniqueStockSymbols.length === 0
+      ? "connecting"
+      : stockError
+        ? "reconnecting"
+        : stockData
+          ? "live"
+          : "connecting";
 
   useEffect(() => {
     let disposed = false;
@@ -182,6 +247,8 @@ export function OkxLivePriceProvider({
       storedHoldings,
       portfolioStatus,
       refreshedAt,
+      stockPrices,
+      stockStatus,
     }),
     [
       prices,
@@ -190,6 +257,8 @@ export function OkxLivePriceProvider({
       storedHoldings,
       portfolioStatus,
       refreshedAt,
+      stockPrices,
+      stockStatus,
     ],
   );
   return (
@@ -202,19 +271,23 @@ export function OkxLivePriceProvider({
 export function useOkxLiveHoldings(
   holdings: PortfolioHolding[],
 ): PortfolioHolding[] {
-  const { prices, usdToBaseRate, storedHoldings } =
+  const { prices, usdToBaseRate, storedHoldings, stockPrices } =
     useContext(OkxLivePriceContext);
   return useMemo(
     () =>
       applyOkxLivePrices(
-        holdings.map((holding) => {
-          const stored = storedHoldings.get(holding.id);
-          return stored ? { ...holding, ...stored } : holding;
-        }),
+        applyStockLivePrices(
+          holdings.map((holding) => {
+            const stored = storedHoldings.get(holding.id);
+            return stored ? { ...holding, ...stored } : holding;
+          }),
+          stockPrices,
+          usdToBaseRate,
+        ),
         prices,
         usdToBaseRate,
       ),
-    [holdings, prices, storedHoldings, usdToBaseRate],
+    [holdings, prices, stockPrices, storedHoldings, usdToBaseRate],
   );
 }
 
@@ -229,6 +302,7 @@ export function usePortfolioLivePriceStatus() {
     portfolioStatus,
     refreshedAt,
     status: okxStatus,
+    stockStatus,
   } = useContext(OkxLivePriceContext);
-  return { portfolioStatus, refreshedAt, okxStatus };
+  return { portfolioStatus, refreshedAt, okxStatus, stockStatus };
 }

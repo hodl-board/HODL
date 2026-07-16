@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import type { FirstradeImportState } from "@/modules/imports/firstrade-import-state";
 import { requireCurrentUserId } from "@/modules/auth/services/current-user";
-import { importFirstradeCsvFile } from "@/modules/imports/services/firstrade-import";
+import {
+  importFirstradeCsvFile,
+  previewFirstradeCsvFile,
+} from "@/modules/imports/services/firstrade-import";
 import { syncGlobalStockPrices } from "@/modules/market-prices/services/global-stock-price-sync";
 import { captureCurrentPortfolioSnapshots } from "@/modules/portfolio/services/capture-current-portfolio-snapshots";
 
@@ -20,7 +23,7 @@ function isUploadedFile(value: FormDataEntryValue | null): value is File {
 }
 
 export async function importFirstradeCsv(
-  _previousState: FirstradeImportState,
+  previousState: FirstradeImportState,
   formData: FormData,
 ): Promise<FirstradeImportState> {
   const file = formData.get("csvFile");
@@ -39,10 +42,30 @@ export async function importFirstradeCsv(
 
   try {
     const userId = await requireCurrentUserId();
+    const csv = await file.text();
+    const preview = await previewFirstradeCsvFile(
+      userId,
+      file.name.slice(0, 255),
+      csv,
+    );
+    if (
+      previousState.status !== "preview" ||
+      previousState.confirmationToken !== preview.contentHash
+    ) {
+      return {
+        status: "preview",
+        message: "Review these changes. Nothing has been imported yet.",
+        confirmationToken: preview.contentHash,
+        previewLines: [
+          `${preview.accountName} account history`,
+          ...preview.summary,
+        ],
+      };
+    }
     const result = await importFirstradeCsvFile(
       userId,
       file.name.slice(0, 255),
-      await file.text(),
+      csv,
     );
     const priceSync = await syncGlobalStockPrices().catch(() => null);
     await captureCurrentPortfolioSnapshots(userId);

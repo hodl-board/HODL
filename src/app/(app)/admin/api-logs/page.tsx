@@ -26,9 +26,10 @@ import {
   parseApiLogProvider,
   parseApiLogStatus,
 } from "@/modules/admin/services/admin-query";
+import { getTranslations } from "@/i18n/server";
 
-function formatDate(value: Date): string {
-  return value.toLocaleString("en-US", {
+function formatDate(value: Date, locale: string): string {
+  return value.toLocaleString(locale, {
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -52,31 +53,34 @@ export default async function AdminApiLogsPage({
   const search = parseAdminSearch(params.q);
   const provider = parseApiLogProvider(params.provider);
   const status = parseApiLogStatus(params.status);
-  const data = await getAdminApiLogs({ page, search, provider, status });
+  const [data, { t, locale }] = await Promise.all([
+    getAdminApiLogs({ page, search, provider, status }),
+    getTranslations(),
+  ]);
   const errorRate = data.summary.allCount
     ? (data.summary.errorCount / data.summary.allCount) * 100
     : 0;
   const summary = [
     {
-      label: "Requests retained",
+      label: t("Requests retained"),
       value: data.summary.allCount.toLocaleString(),
       icon: Activity,
       tone: "text-primary",
     },
     {
-      label: "Error rate",
+      label: t("Error rate"),
       value: `${errorRate.toFixed(1)}%`,
       icon: AlertTriangle,
       tone: errorRate > 5 ? "text-rose-300" : "text-emerald-300",
     },
     {
-      label: "Errors · 24 hours",
+      label: t("Errors · 24 hours"),
       value: data.summary.recentErrorCount.toLocaleString(),
       icon: ServerCog,
       tone: "text-amber-300",
     },
     {
-      label: "Average latency",
+      label: t("Average latency"),
       value: `${data.summary.averageDurationMs} ms`,
       icon: Clock3,
       tone: "text-sky-300",
@@ -110,10 +114,13 @@ export default async function AdminApiLogsPage({
       <Card className="overflow-hidden border-border/70 bg-card/60">
         <CardHeader className="gap-4 border-b border-border/70">
           <div>
-            <CardTitle className="text-base">External API logs</CardTitle>
+            <CardTitle className="text-base">
+              {t("External API logs")}
+            </CardTitle>
             <p className="mt-1 text-xs text-muted-foreground">
-              Sanitized request outcomes retained for 30 days. Secrets and
-              response bodies are never logged.
+              {t(
+                "Sanitized request outcomes retained for 30 days. Secrets and response bodies are never logged.",
+              )}
             </p>
           </div>
           <form
@@ -126,18 +133,18 @@ export default async function AdminApiLogsPage({
                 name="q"
                 defaultValue={search}
                 maxLength={100}
-                aria-label="Search API logs"
-                placeholder="Endpoint, email, or error"
+                aria-label={t("Search API logs")}
+                placeholder={t("Endpoint, email, or error")}
                 className="h-9 pl-9"
               />
             </div>
             <select
               name="provider"
               defaultValue={provider}
-              aria-label="Filter by API provider"
+              aria-label={t("Filter by API provider")}
               className="h-9 rounded-md border border-input bg-background px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <option value="">All providers</option>
+              <option value="">{t("All providers")}</option>
               {data.providers.map((value) => (
                 <option key={value} value={value}>
                   {value}
@@ -147,20 +154,20 @@ export default async function AdminApiLogsPage({
             <select
               name="status"
               defaultValue={status}
-              aria-label="Filter by API result"
+              aria-label={t("Filter by API result")}
               className="h-9 rounded-md border border-input bg-background px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <option value="all">All results</option>
-              <option value="error">Errors only</option>
-              <option value="success">Successful only</option>
+              <option value="all">{t("All results")}</option>
+              <option value="error">{t("Errors only")}</option>
+              <option value="success">{t("Successful only")}</option>
             </select>
             <div className="flex gap-2">
               <Button type="submit" size="sm">
-                Apply
+                {t("Apply")}
               </Button>
               {search || provider || status !== "all" ? (
                 <Button asChild type="button" size="sm" variant="outline">
-                  <Link href="/admin/api-logs">Clear</Link>
+                  <Link href="/admin/api-logs">{t("Clear")}</Link>
                 </Button>
               ) : null}
             </div>
@@ -169,12 +176,12 @@ export default async function AdminApiLogsPage({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Result</TableHead>
-              <TableHead>Provider / operation</TableHead>
-              <TableHead>User</TableHead>
-              <TableHead>Response</TableHead>
-              <TableHead>Error</TableHead>
-              <TableHead>Time</TableHead>
+              <TableHead>{t("Result")}</TableHead>
+              <TableHead>{t("Provider / operation")}</TableHead>
+              <TableHead>{t("User")}</TableHead>
+              <TableHead>{t("Response")}</TableHead>
+              <TableHead>{t("Error")}</TableHead>
+              <TableHead>{t("Time")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -200,7 +207,7 @@ export default async function AdminApiLogsPage({
                     </p>
                   </TableCell>
                   <TableCell className="max-w-52 truncate text-xs text-muted-foreground">
-                    {log.user?.email || "System"}
+                    {log.user?.email || t("System")}
                   </TableCell>
                   <TableCell>
                     <p className="font-mono text-xs">{log.statusCode ?? "—"}</p>
@@ -228,16 +235,18 @@ export default async function AdminApiLogsPage({
                     )}
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
-                    {formatDate(log.createdAt)}
+                    {formatDate(log.createdAt, locale)}
                   </TableCell>
                 </TableRow>
               ))
             ) : (
               <TableRow>
                 <TableCell colSpan={6} className="h-32 text-center">
-                  <p className="text-sm font-medium">No API logs found</p>
+                  <p className="text-sm font-medium">
+                    {t("No API logs found")}
+                  </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Logs appear after the next external API request.
+                    {t("Logs appear after the next external API request.")}
                   </p>
                 </TableCell>
               </TableRow>

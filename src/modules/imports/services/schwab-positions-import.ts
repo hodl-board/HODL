@@ -2,6 +2,11 @@ import "server-only";
 
 import type { Prisma } from "@prisma/client";
 import { getDb } from "@/lib/db";
+import {
+  diffPositions,
+  summarizePositionDiff,
+  type PositionDiff,
+} from "@/modules/imports/services/import-position-diff";
 import { parseSchwabPositionsCsv } from "@/modules/imports/services/schwab-positions-csv";
 
 export interface SchwabPositionsImportResult {
@@ -9,6 +14,15 @@ export interface SchwabPositionsImportResult {
   positions: number;
   invalidRows: number;
   accountName: string;
+}
+
+export interface SchwabPositionsImportPreview {
+  accountName: string;
+  accountExternalId: string;
+  contentHash: string;
+  asOf: string;
+  diff: PositionDiff;
+  summary: string[];
 }
 
 function jsonObject(
@@ -19,15 +33,94 @@ function jsonObject(
     : {};
 }
 
+function lastPositionsSnapshotAt(
+  syncCursor: Prisma.JsonValue | null,
+): Date | null {
+  const positions = jsonObject(jsonObject(syncCursor).csvPositions ?? null);
+  const asOf =
+    typeof positions.asOf === "string" ? new Date(positions.asOf) : null;
+  return asOf && !Number.isNaN(asOf.getTime()) ? asOf : null;
+}
+
+function assertNoInvalidRows(
+  parsed: ReturnType<typeof parseSchwabPositionsCsv>,
+) {
+  if (parsed.invalidRows.length > 0) {
+    throw new Error(
+      `Import blocked: ${parsed.invalidRows.length} invalid Schwab position row${parsed.invalidRows.length === 1 ? "" : "s"}. Fix or re-export the file before replacing the current holdings.`,
+    );
+  }
+}
+
+async function assertSnapshotIsCurrent(
+  userId: string,
+  asOf: Date,
+): Promise<void> {
+  const connection = await getDb().brokerConnection.findUnique({
+    where: {
+      userId_broker_displayName: {
+        userId,
+        broker: "SCHWAB",
+        displayName: "Charles Schwab",
+      },
+    },
+    select: { syncCursor: true },
+  });
+  const lastAsOf = lastPositionsSnapshotAt(connection?.syncCursor ?? null);
+  if (lastAsOf && asOf.getTime() < lastAsOf.getTime()) {
+    throw new Error(
+      `Import blocked: this Schwab snapshot is from ${asOf.toLocaleString("en-US")} and is older than the current snapshot from ${lastAsOf.toLocaleString("en-US")}.`,
+    );
+  }
+}
+
+export async function previewSchwabPositionsCsvFile(
+  userId: string,
+  csv: string,
+): Promise<SchwabPositionsImportPreview> {
+  const parsed = parseSchwabPositionsCsv(csv);
+  assertNoInvalidRows(parsed);
+  await assertSnapshotIsCurrent(userId, parsed.asOf);
+  const account = await getDb().investmentAccount.findFirst({
+    where: { userId, externalId: parsed.account.externalId },
+    include: { holdings: { include: { asset: true } } },
+  });
+  const diff = diffPositions(
+    account?.holdings.map((holding) => ({
+      symbol: holding.asset.symbol,
+      assetType: holding.asset.type,
+      quantity: Number(holding.quantity),
+      averageCost:
+        holding.averageCost === null ? null : Number(holding.averageCost),
+    })) ?? [],
+    parsed.positions.map((position) => ({
+      symbol: position.symbol,
+      assetType: position.assetType,
+      quantity: position.quantity,
+      averageCost: position.averageCost,
+    })),
+  );
+  return {
+    accountName: parsed.account.displayName,
+    accountExternalId: parsed.account.externalId,
+    contentHash: parsed.contentHash,
+    asOf: parsed.asOf.toISOString(),
+    diff,
+    summary: summarizePositionDiff(diff),
+  };
+}
+
 export async function importSchwabPositionsCsvFile(
   userId: string,
   fileName: string,
   csv: string,
 ): Promise<SchwabPositionsImportResult> {
   const parsed = parseSchwabPositionsCsv(csv);
+  assertNoInvalidRows(parsed);
   if (parsed.positions.length === 0) {
     throw new Error("No importable Schwab positions were found.");
   }
+  await assertSnapshotIsCurrent(userId, parsed.asOf);
 
   const db = getDb();
   const importType = "SCHWAB_POSITIONS_SNAPSHOT";
@@ -262,6 +355,7 @@ export async function importSchwabPositionsCsvFile(
             lastContentHash: parsed.contentHash,
             lastFileName: safeFileName,
             asOf: parsed.asOf.toISOString(),
+            accountExternalId: parsed.account.externalId,
           },
         },
       },
