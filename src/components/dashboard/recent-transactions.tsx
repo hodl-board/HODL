@@ -38,6 +38,12 @@ export function RecentTransactions({
       )}
       {transactions.map((transaction) => {
         const Icon = typeIcons[transaction.type];
+        const isAssetTransfer =
+          (transaction.type === "Deposit" ||
+            transaction.type === "Withdrawal") &&
+          transaction.quantity !== null &&
+          transaction.symbol !== transaction.currency;
+        const transferSign = transaction.type === "Deposit" ? "+" : "−";
         return (
           <div
             key={transaction.id}
@@ -58,13 +64,25 @@ export function RecentTransactions({
                 }).format(new Date(transaction.occurredAt))}
               </p>
             </div>
-            <p className="font-mono text-xs tabular-nums">
-              {transaction.amount !== 0
-                ? formatCurrency(transaction.amount, transaction.currency)
-                : transaction.quantity !== null
-                  ? `${formatQuantity(transaction.quantity)} ${transaction.symbol}`
-                  : "—"}
-            </p>
+            <div className="text-right font-mono tabular-nums">
+              <p className="text-xs">
+                {isAssetTransfer
+                  ? `${transferSign}${formatQuantity(transaction.quantity ?? 0)} ${transaction.symbol}`
+                  : transaction.amount !== 0
+                    ? formatCurrency(
+                        transaction.amount,
+                        transaction.currency,
+                      )
+                    : transaction.quantity !== null
+                      ? `${formatQuantity(transaction.quantity)} ${transaction.symbol}`
+                      : "—"}
+              </p>
+              {isAssetTransfer && transaction.amount !== 0 && (
+                <p className="text-[10px] text-muted-foreground">
+                  ≈ {formatCurrency(transaction.amount, transaction.currency)}
+                </p>
+              )}
+            </div>
           </div>
         );
       })}

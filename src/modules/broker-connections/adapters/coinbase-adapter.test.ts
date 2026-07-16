@@ -75,4 +75,44 @@ describe("Coinbase adapter", () => {
       }),
     ]);
   });
+
+  it("uses the signed Coinbase send amount to distinguish receipts from withdrawals", async () => {
+    const dataClient = client();
+    dataClient.getTransactions = async (accountId) => {
+      if (accountId !== "btc-wallet") return [];
+      return [
+        {
+          id: "incoming-send",
+          type: "send",
+          status: "completed",
+          amount: { amount: "0.00001000", currency: "BTC" },
+          native_amount: { amount: "0.64", currency: "USD" },
+          created_at: "2026-07-16T08:13:41Z",
+        },
+        {
+          id: "outgoing-send",
+          type: "send",
+          status: "completed",
+          amount: { amount: "-0.00002000", currency: "BTC" },
+          native_amount: { amount: "-1.28", currency: "USD" },
+          created_at: "2026-07-16T09:13:41Z",
+        },
+      ];
+    };
+
+    expect(await new CoinbaseAdapter(dataClient).getTransactions()).toEqual([
+      expect.objectContaining({
+        externalId: "incoming-send",
+        type: "DEPOSIT",
+        quantity: 0.00001,
+        amount: 0.64,
+      }),
+      expect.objectContaining({
+        externalId: "outgoing-send",
+        type: "WITHDRAWAL",
+        quantity: 0.00002,
+        amount: 1.28,
+      }),
+    ]);
+  });
 });

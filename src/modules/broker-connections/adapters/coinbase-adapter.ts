@@ -62,6 +62,12 @@ function normalizedType(
   if (transaction.type === "trade") {
     return numeric(transaction.amount.amount) < 0 ? "SELL" : "BUY";
   }
+  if (transaction.type === "send") {
+    const signedAmount = numeric(transaction.amount.amount);
+    if (signedAmount > 0) return "DEPOSIT";
+    if (signedAmount < 0) return "WITHDRAWAL";
+    return "TRANSFER";
+  }
   if (
     [
       "earn_payout",
@@ -76,7 +82,7 @@ function normalizedType(
     return "DEPOSIT";
   }
   if (
-    ["fiat_withdrawal", "intx_withdrawal", "send", "vault_withdrawal"].includes(
+    ["fiat_withdrawal", "intx_withdrawal", "vault_withdrawal"].includes(
       transaction.type,
     )
   ) {
