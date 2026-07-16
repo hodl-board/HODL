@@ -14,3 +14,10 @@ export const initialOkxActionState: OkxActionState = {
   status: "idle",
   message: "",
 };
+
+export type CoinbaseActionState = BinanceActionState;
+
+export const initialCoinbaseActionState: CoinbaseActionState = {
+  status: "idle",
+  message: "",
+};

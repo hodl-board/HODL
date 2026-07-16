@@ -8,7 +8,13 @@ export const TRANSACTION_PAGE_SIZE = 20;
 export type TransactionBrokerFilter = BrokerName | "all";
 export type TransactionTypeFilter = PortfolioTransaction["type"] | "all";
 
-const BROKERS = new Set<BrokerName>(["Binance", "OKX", "Schwab", "Firstrade"]);
+const BROKERS = new Set<BrokerName>([
+  "Binance",
+  "OKX",
+  "Coinbase",
+  "Schwab",
+  "Firstrade",
+]);
 
 const TRANSACTION_TYPES = new Set<PortfolioTransaction["type"]>([
   "Buy",

@@ -219,6 +219,7 @@ export function HoldingsTable({
               <SelectItem value="all">{t("All brokers")}</SelectItem>
               <SelectItem value="Binance">Binance</SelectItem>
               <SelectItem value="OKX">OKX</SelectItem>
+              <SelectItem value="Coinbase">Coinbase</SelectItem>
               <SelectItem value="Schwab">Schwab</SelectItem>
               <SelectItem value="Firstrade">Firstrade</SelectItem>
             </SelectContent>

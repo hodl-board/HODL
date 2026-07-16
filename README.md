@@ -1,17 +1,19 @@
 # HODL
 
-HODL is a self-hosted personal investment portfolio dashboard that unifies Binance, Charles Schwab, and Firstrade accounts. The first release is intentionally read-only: it normalizes holdings and transactions, converts them into a selected base currency, and calculates portfolio performance without placing trades.
+HODL is a self-hosted personal investment portfolio dashboard that unifies Binance, OKX, Coinbase, Charles Schwab, and Firstrade accounts. The first release is intentionally read-only: it normalizes holdings and transactions, converts them into a selected base currency, and calculates portfolio performance without placing trades.
 
-This repository contains a runnable application foundation: a database-backed dashboard, a normalized PostgreSQL schema, Auth.js Google OAuth registration and sign-in, a real read-only Binance Spot integration, broker and market-data interfaces, financial calculation services, CSV validation, Docker deployment files, and unit tests.
+This repository contains a runnable application foundation: a database-backed dashboard, a normalized PostgreSQL schema, passwordless email and Google sign-in, real read-only Binance, OKX, and Coinbase integrations, Schwab and Firstrade CSV imports, live market prices, financial calculation services, Docker deployment files, and unit tests.
 
 ## What is included
 
 - Next.js 16 App Router, React 19, strict TypeScript, Tailwind CSS 4, and shadcn/ui
 - Responsive dashboard with summary metrics, history chart, allocation charts, holdings, recent transactions, connection health, and last-sync status
 - Searchable, sortable, filterable, paginated holdings table
-- Pages for login, dashboard, holdings, transactions, accounts, connections, imports, and settings
+- Pages for login, dashboard, holdings, transactions, accounts, connections, settings, and administration
 - Prisma models for users, broker connections, investment accounts, assets, holdings, transactions, snapshots, prices, currency rates, sync jobs, imports, and audit logs
 - Real Binance Spot HMAC integration with encrypted credentials, read-only permission enforcement, time synchronization, balances, USDT pricing, 24-hour changes, trade pagination, and 90-day-window deposit/withdrawal history pagination
+- Real OKX integration with encrypted credentials, read-only permission enforcement, trading and funding balances, fills, deposits, withdrawals, and shared live market prices
+- Real Coinbase API Key integration with encrypted Ed25519/ECDSA credentials, View-only permission enforcement, account balance aggregation, transaction pagination, and Advanced Trade fill normalization
 - User-scoped data access for dashboard, holdings, transactions, accounts, connection health, and portfolio snapshots; runtime pages do not use seeded or mock portfolio values
 - Schwab OAuth authorization-code flow with CSRF state validation and encrypted token persistence, plus a shared `BrokerAdapter` scaffold for account synchronization
 - Replaceable currency-rate and market-data provider contracts
@@ -19,7 +21,7 @@ This repository contains a runnable application foundation: a database-backed da
 - Auth.js Google OAuth with automatic first-login registration, persisted user/account records, stateless sessions, verified-email enforcement, CSRF protection, optimistic route checks in Proxy, and a second session check in the protected layout
 - Generic CSV holding validation, row-level errors, SHA-256 file fingerprints, and transaction fingerprinting
 - Docker Compose services for the application and PostgreSQL
-- Unit tests for average cost, realized and unrealized P&L, total return, allocations, currency conversion, aggregation, CSV validation, duplicate detection, credential encryption, and Binance response normalization
+- Unit tests for average cost, realized and unrealized P&L, total return, allocations, currency conversion, aggregation, CSV validation, duplicate detection, credential encryption, and Binance, OKX, and Coinbase response normalization
 
 The UI renders only records synchronized into PostgreSQL for the signed-in user. An unconnected account therefore shows honest empty states rather than sample values.
 
@@ -43,7 +45,7 @@ prisma/
 └── schema.prisma               Domain model
 ```
 
-The portfolio module only consumes normalized domain objects; it does not know how Binance, Schwab, or CSV files represent data. This keeps trading APIs, future brokers, and new price providers from leaking platform-specific behavior into calculations or UI components.
+The portfolio module only consumes normalized domain objects; it does not know how Binance, OKX, Coinbase, Schwab, Firstrade, or CSV files represent data. This keeps trading APIs, future brokers, and new price providers from leaking platform-specific behavior into calculations or UI components.
 
 Prisma and environment parsing use lazy getters. Next.js may evaluate server modules while building, so database clients and runtime secrets are not initialized at module import time.
 
@@ -113,6 +115,33 @@ Binance may return HTTP 451 when the HODL server is located in a region where
 the Binance.com API is unavailable. Deploy the server in a Binance-supported
 region; HODL deliberately does not route credentials through unofficial proxies.
 
+### Connect OKX
+
+1. Open [OKX API settings](https://www.okx.com/account/my-api), create an API
+   key, and enable **Read** only.
+2. Disable **Trade** and **Withdraw**. Add the server IP allowlist when the
+   deployment has a stable outbound IP.
+3. In **Connections**, paste the API Key, Secret Key, and Passphrase, then choose
+   **Connect and sync OKX**.
+
+HODL aggregates trading and funding balances, fills, deposits, and withdrawals.
+Account data syncs after sign-in and every 15 minutes while the app remains
+visible and online; live crypto quotes use shared public market connections.
+
+### Connect Coinbase
+
+1. Open [Coinbase API settings](https://www.coinbase.com/settings/api) and create
+   a Secret API Key. Ed25519 is recommended.
+2. Enable **View** only. Disable **Trade** and **Transfer**, and add the server IP
+   allowlist when the deployment has a stable outbound IP.
+3. In **Connections**, paste the complete Key Name
+   (`organizations/.../apiKeys/...`) and API Secret, then choose
+   **Connect and sync Coinbase**.
+
+HODL encrypts the credentials before storage, verifies the key permissions, and
+syncs Coinbase balances, completed trades, deposits, withdrawals, transfers,
+and rewards. Ed25519 Base64 secrets and ECDSA PEM keys are detected automatically.
+
 ### Authorize Charles Schwab
 
 1. Create an application for **Trader API - Individual** in the Schwab Developer
@@ -180,6 +209,7 @@ These calculations are portfolio analytics, not tax advice.
 - Broker credentials are encrypted with a random 96-bit nonce and AES-256-GCM authentication before persistence. `ENCRYPTION_KEY` must decode to exactly 32 bytes and must be backed up separately from the database.
 - No secret is named with `NEXT_PUBLIC_`; secrets are never included in browser bundles.
 - Binance connections must be created with read-only keys and no withdrawal permission.
+- Coinbase connections must use View-only keys with Trade and Transfer disabled.
 - Schwab access and refresh tokens share the encrypted credential envelope and are refreshed only on the server.
 - Auth.js provides signed, HTTP-only, SameSite cookies and request forgery protection. Production traffic must use HTTPS so cookies are Secure.
 - Google sign-in is accepted only when Google reports a verified email address. HODL stores the Google account link, email, display name, and profile image, but deliberately does not persist Google access, refresh, or ID tokens because it does not need access to Google services.

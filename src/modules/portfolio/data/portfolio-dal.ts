@@ -50,7 +50,7 @@ function relativeTime(date: Date | null): string {
 }
 
 function connectionSummary(
-  broker: "Binance" | "OKX" | "Schwab" | "Firstrade",
+  broker: "Binance" | "OKX" | "Coinbase" | "Schwab" | "Firstrade",
   status: DatabaseConnectionStatus,
   lastSync: Date | null,
 ): BrokerConnectionSummary {
@@ -70,6 +70,7 @@ function connectionSummary(
 function brokerName(broker: BrokerType) {
   if (broker === "BINANCE") return "Binance" as const;
   if (broker === "OKX") return "OKX" as const;
+  if (broker === "COINBASE") return "Coinbase" as const;
   if (broker === "SCHWAB") return "Schwab" as const;
   return "Firstrade" as const;
 }
@@ -77,6 +78,7 @@ function brokerName(broker: BrokerType) {
 function databaseBroker(broker: Exclude<TransactionBrokerFilter, "all">) {
   if (broker === "Binance") return "BINANCE" as const;
   if (broker === "OKX") return "OKX" as const;
+  if (broker === "Coinbase") return "COINBASE" as const;
   if (broker === "Schwab") return "SCHWAB" as const;
   return "FIRSTRADE" as const;
 }
@@ -489,6 +491,35 @@ export async function getOkxConnection() {
   const userId = await requireCurrentUserId();
   const connection = await getDb().brokerConnection.findFirst({
     where: { userId, broker: "OKX" },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!connection) return null;
+
+  const permissions =
+    connection.permissions &&
+    typeof connection.permissions === "object" &&
+    !Array.isArray(connection.permissions)
+      ? (connection.permissions as Record<string, unknown>)
+      : {};
+  return {
+    id: connection.id,
+    status: connection.status,
+    connected: connection.status === "CONNECTED",
+    credentialsSaved: connection.encryptedCredentials !== null,
+    lastSync: relativeTime(connection.lastSuccessfulSyncAt),
+    lastError: connection.lastError,
+    readOnly:
+      permissions.read === true &&
+      permissions.trade !== true &&
+      permissions.withdraw !== true,
+    ipRestricted: permissions.ipRestricted === true,
+  };
+}
+
+export async function getCoinbaseConnection() {
+  const userId = await requireCurrentUserId();
+  const connection = await getDb().brokerConnection.findFirst({
+    where: { userId, broker: "COINBASE" },
     orderBy: { createdAt: "desc" },
   });
   if (!connection) return null;

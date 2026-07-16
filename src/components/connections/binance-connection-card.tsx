@@ -2,7 +2,14 @@
 
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
-import { Check, KeyRound, RefreshCw, ShieldCheck, Unplug } from "lucide-react";
+import {
+  Check,
+  ExternalLink,
+  KeyRound,
+  RefreshCw,
+  ShieldCheck,
+  Unplug,
+} from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -194,6 +201,15 @@ export function BinanceConnectionCard({
                   "Disable Withdrawals. Add your server IP allowlist if possible.",
                 )}
               </p>
+              <a
+                href="https://www.binance.com/en/binance-api"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-primary hover:underline"
+              >
+                {t("Open Binance API settings")}{" "}
+                <ExternalLink className="size-3" />
+              </a>
             </div>
             <SubmitButton pendingLabel={t("Validating and syncing…")}>
               {t("Connect and sync Binance")}

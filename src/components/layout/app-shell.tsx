@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LogOut, Settings } from "lucide-react";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { BinanceOnlineSync } from "@/components/connections/binance-online-sync";
+import { CoinbaseOnlineSync } from "@/components/connections/coinbase-online-sync";
 import { OkxOnlineSync } from "@/components/connections/okx-online-sync";
 import { MobileNavigation } from "@/components/layout/mobile-navigation";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
@@ -62,6 +63,7 @@ export async function AppShell({
       <div className="min-h-screen bg-background">
         <BinanceOnlineSync userId={user.id} loginSessionId={loginSessionId} />
         <OkxOnlineSync userId={user.id} loginSessionId={loginSessionId} />
+        <CoinbaseOnlineSync userId={user.id} loginSessionId={loginSessionId} />
         <MarketPricesOnlineSync
           userId={user.id}
           loginSessionId={loginSessionId}

@@ -1,5 +1,6 @@
 import { Info } from "lucide-react";
 import { BinanceConnectionCard } from "@/components/connections/binance-connection-card";
+import { CoinbaseConnectionCard } from "@/components/connections/coinbase-connection-card";
 import { FirstradeConnectionCard } from "@/components/connections/firstrade-connection-card";
 import { OkxConnectionCard } from "@/components/connections/okx-connection-card";
 import { SchwabConnectionCard } from "@/components/connections/schwab-connection-card";
@@ -7,6 +8,7 @@ import { isSchwabOAuthConfigured } from "@/modules/broker-connections/services/s
 import { isMfaEnabledForCurrentUser } from "@/modules/auth/services/current-user";
 import {
   getBinanceConnection,
+  getCoinbaseConnection,
   getFirstradeConnection,
   getOkxConnection,
   getSchwabConnection,
@@ -28,16 +30,25 @@ export default async function ConnectionsPage({
 }: {
   searchParams: Promise<{ schwab?: string }>;
 }) {
-  const [binance, okx, schwab, firstrade, mfaRequired, params, { t }] =
-    await Promise.all([
-      getBinanceConnection(),
-      getOkxConnection(),
-      getSchwabConnection(),
-      getFirstradeConnection(),
-      isMfaEnabledForCurrentUser(),
-      searchParams,
-      getTranslations(),
-    ]);
+  const [
+    binance,
+    okx,
+    coinbase,
+    schwab,
+    firstrade,
+    mfaRequired,
+    params,
+    { t },
+  ] = await Promise.all([
+    getBinanceConnection(),
+    getOkxConnection(),
+    getCoinbaseConnection(),
+    getSchwabConnection(),
+    getFirstradeConnection(),
+    isMfaEnabledForCurrentUser(),
+    searchParams,
+    getTranslations(),
+  ]);
   const schwabNotice = params.schwab
     ? t(schwabNotices[params.schwab] ?? "")
     : undefined;
@@ -56,13 +67,17 @@ export default async function ConnectionsPage({
         <Info className="mt-0.5 size-3.5 shrink-0 text-primary" />
         <p>
           {t(
-            "HODL never requests trading or withdrawal permissions. Credentials are encrypted before they are stored and are never sent to the browser. Binance and OKX sync once after sign-in and every 15 minutes while this app is visible and online.",
+            "HODL never requests trading or withdrawal permissions. Credentials are encrypted before they are stored and are never sent to the browser. Binance, OKX, and Coinbase sync once after sign-in and every 15 minutes while this app is visible and online.",
           )}
         </p>
       </div>
       <div className="grid items-stretch gap-4 lg:grid-cols-2 [&>[data-slot=card]]:h-full [&>[data-slot=card]]:max-w-none [&>[data-slot=card]>[data-slot=card-footer]]:mt-auto">
         <BinanceConnectionCard connection={binance} mfaRequired={mfaRequired} />
         <OkxConnectionCard connection={okx} mfaRequired={mfaRequired} />
+        <CoinbaseConnectionCard
+          connection={coinbase}
+          mfaRequired={mfaRequired}
+        />
         <SchwabConnectionCard
           configured={isSchwabOAuthConfigured()}
           connection={schwab}

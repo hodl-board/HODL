@@ -91,6 +91,7 @@ export default async function TransactionsPage({
               <option value="all">{t("All brokers")}</option>
               <option value="Binance">Binance</option>
               <option value="OKX">OKX</option>
+              <option value="Coinbase">Coinbase</option>
               <option value="Schwab">Schwab</option>
               <option value="Firstrade">Firstrade</option>
             </select>

@@ -23,7 +23,7 @@ export function translate(
     }
 
     const connectionResult = message.match(
-      /^(Binance|OKX) connected: (\d+) holdings and (\d+) transactions synchronized\.$/,
+      /^(Binance|OKX|Coinbase) connected: (\d+) holdings and (\d+) transactions synchronized\.$/,
     );
     if (connectionResult) {
       const [, broker, holdings, transactions] = connectionResult;

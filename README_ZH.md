@@ -1,8 +1,8 @@
 # HODL
 
-HODL 是一个可自行部署的个人投资组合管理面板，用于统一查看 Binance、OKX、Charles Schwab 和 Firstrade 账户中的资产。首个版本有意采用只读模式：系统会标准化持仓与交易数据，将资产价值换算为用户选择的基础货币，并计算投资组合表现，但不会执行任何交易。
+HODL 是一个可自行部署的个人投资组合管理面板，用于统一查看 Binance、OKX、Coinbase、Charles Schwab 和 Firstrade 账户中的资产。首个版本有意采用只读模式：系统会标准化持仓与交易数据，将资产价值换算为用户选择的基础货币，并计算投资组合表现，但不会执行任何交易。
 
-本仓库包含可运行的应用基础：数据库驱动的仪表盘、标准化的 PostgreSQL 数据结构、基于 Auth.js 的 Google 自动注册与登录、真实只读 Binance 现货集成、券商与市场数据接口、财务计算服务、CSV 校验、Docker 部署配置和单元测试。
+本仓库包含可运行的应用：数据库驱动的投资组合仪表盘、标准化 PostgreSQL 数据结构、邮箱免密与 Google 登录、真实只读 Binance、OKX 和 Coinbase 接口、Schwab 与 Firstrade CSV 导入、实时行情、财务计算服务、Docker 部署配置和单元测试。
 
 英文文档请参阅 [README.md](./README.md)。
 
@@ -11,10 +11,11 @@ HODL 是一个可自行部署的个人投资组合管理面板，用于统一查
 - Next.js 16 App Router、React 19、严格模式 TypeScript、Tailwind CSS 4 和 shadcn/ui
 - 响应式投资组合仪表盘，包括汇总指标、历史走势图、资产配置图、持仓、近期交易、连接健康状态和最后同步时间
 - 支持搜索、排序、筛选和分页的持仓表格
-- 登录、仪表盘、持仓、交易、账户、连接、导入和设置页面
+- 登录、仪表盘、持仓、交易、账户、连接、设置和管理后台页面
 - 覆盖用户、券商连接、投资账户、资产、持仓、交易、投资组合快照、市场价格、汇率、同步任务、导入文件和审计日志的 Prisma 数据模型
 - 真实 Binance 现货 HMAC 集成，包括凭证加密、只读权限强制校验、服务器时间同步、余额、USDT 估值、24 小时涨跌、交易分页，以及按 90 天窗口分页获取充值和提现历史
 - 真实 OKX 只读账户集成，以及一条由服务器共享的公共行情 WebSocket；服务器合并所有在线用户实际持有的币种，每秒向页面推送一次最新价格，不会每秒写数据库
+- 真实 Coinbase API Key 集成：凭证加密保存，支持 Ed25519 和 ECDSA，强制校验只读权限，并同步账户余额、分页交易记录和 Advanced Trade 成交
 - 仪表盘、持仓、交易、账户、连接状态和投资组合快照全部按当前登录用户读取数据库；运行时页面不使用演示或模拟资产数据
 - Schwab OAuth 授权码流程、CSRF state 校验、Token 加密存储，以及用于账户同步的统一 `BrokerAdapter` 框架
 - 可替换的汇率提供商和市场数据提供商接口
@@ -23,7 +24,7 @@ HODL 是一个可自行部署的个人投资组合管理面板，用于统一查
 - 可选的 TOTP 双因素认证：支持扫码、手动导入密钥、30 秒动态码、单次恢复码、失败锁定，以及与每次 Google 登录会话绑定的 MFA 验证 Cookie
 - 通用 CSV 持仓校验、逐行错误信息、SHA-256 文件指纹和交易指纹
 - 应用与 PostgreSQL 的 Docker Compose 服务配置
-- 覆盖平均成本、已实现与未实现盈亏、总回报、资产配置、货币换算、投资组合聚合、CSV 校验、重复检测、凭证加密和 Binance 响应标准化的单元测试
+- 覆盖平均成本、已实现与未实现盈亏、总回报、资产配置、货币换算、投资组合聚合、CSV 校验、重复检测、凭证加密，以及 Binance、OKX 与 Coinbase 数据标准化的单元测试
 
 当前界面只展示当前用户已经同步到 PostgreSQL 的真实记录。尚未连接账户时会显示明确的空状态，不会展示样例金额。
 
@@ -47,7 +48,7 @@ prisma/
 └── schema.prisma               领域数据模型
 ```
 
-投资组合模块只处理标准化后的领域对象，不需要了解 Binance、Schwab 或 CSV 文件各自的数据格式。因此，交易 API、未来新增的券商以及新的行情提供商不会把平台特有逻辑带入财务计算或界面组件。
+投资组合模块只处理标准化后的领域对象，不需要了解 Binance、OKX、Coinbase、Schwab、Firstrade 或 CSV 文件各自的数据格式。因此，交易 API、未来新增的券商以及新的行情提供商不会把平台特有逻辑带入财务计算或界面组件。
 
 Prisma 和环境变量解析采用延迟初始化。Next.js 在构建过程中可能会加载服务端模块，因此数据库客户端和运行时密钥不会在模块导入时立即初始化。
 
@@ -143,6 +144,19 @@ OKX_PUBLIC_WS_URL="wss://ws.okx.com:8443/ws/v5/public"
 流程更新，避免每秒产生大量写入。页面关闭后，最后一个订阅者离线 30 秒，服务器
 会主动断开空闲连接。
 
+### 连接 Coinbase 账户
+
+1. 打开 [Coinbase API 设置](https://www.coinbase.com/settings/api)，创建
+   Secret API Key，建议选择 Ed25519。
+2. 权限只开启 **View**，关闭 **Trade** 和 **Transfer**；服务器有固定出口 IP
+   时，建议同时设置 IP 白名单。
+3. 在 **Connections** 页面完整粘贴 Key Name
+   (`organizations/.../apiKeys/...`) 和 API Secret，然后点击
+   **Connect and sync Coinbase**。
+
+HODL 会先加密凭证，再验证权限并同步余额、已完成的买卖、充值、提取、转账与奖励。
+Ed25519 Base64 密钥和 ECDSA PEM 私钥会被自动识别。
+
 ### 授权 Charles Schwab
 
 1. 在 Schwab Developer Portal 中创建 **Trader API - Individual** 应用，并
@@ -210,6 +224,7 @@ npx prisma validate
 - 券商凭证在写入数据库前使用随机 96 位 Nonce 和 AES-256-GCM 认证加密。`ENCRYPTION_KEY` 解码后必须正好为 32 字节，并且应与数据库分开备份。
 - 任何密钥都不使用 `NEXT_PUBLIC_` 前缀，因此不会被打包到浏览器代码中。
 - Binance 连接必须使用只读 API Key，且不得开启提现权限。
+- Coinbase 连接必须只开启 View，并关闭 Trade 与 Transfer 权限。
 - Schwab Access Token 和 Refresh Token 使用相同的加密凭证封装，并且只允许在服务端刷新。
 - Auth.js 提供带签名的 HTTP-only、SameSite Cookie 和请求伪造防护。生产流量必须使用 HTTPS，以确保 Cookie 启用 Secure 属性。
 - 只有 Google 确认邮箱已验证时才允许登录。HODL 会保存 Google 账号关联、邮箱、显示名称和头像，但不会保存 Google Access Token、Refresh Token 或 ID Token，因为本应用不需要访问 Gmail、Drive 或其他 Google 服务。

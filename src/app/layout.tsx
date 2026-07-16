@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     template: "%s — HODL",
   },
   description:
-    "A secure, unified view of your investments across every broker.",
+    "A secure, read-only portfolio dashboard for Binance, OKX, Coinbase, Schwab, and Firstrade.",
 };
 
 export default async function RootLayout({

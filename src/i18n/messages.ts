@@ -25,8 +25,8 @@ export const zhMessages: Record<string, string> = {
   "Your wealth, one clear view": "财富全景，一目了然",
   "Every investment.": "所有投资，",
   "Finally together.": "尽在一处。",
-  "Track Binance, OKX, Schwab, and Firstrade holdings without spreadsheets or fragmented dashboards.":
-    "告别表格和分散的账户页面，一站掌握 Binance、OKX、Schwab 与 Firstrade 的全部持仓。",
+  "Track Binance, OKX, Coinbase, Schwab, and Firstrade holdings without spreadsheets or fragmented dashboards.":
+    "告别表格和分散的账户页面，在 HODL 一站掌握 Binance、OKX、Coinbase、Schwab 与 Firstrade 的全部持仓。",
   "Read-only access": "只读连接",
   "Encrypted credentials": "凭据加密保护",
   "Sign in to HODL": "登录 HODL",
@@ -141,8 +141,8 @@ export const zhMessages: Record<string, string> = {
   "Broker connections": "券商连接",
   "Bring every account into one secure, read-only view.":
     "以只读方式安全汇总您的所有账户。",
-  "HODL never requests trading or withdrawal permissions. Credentials are encrypted before they are stored and are never sent to the browser. Binance and OKX sync once after sign-in and every 15 minutes while this app is visible and online.":
-    "HODL 不会申请交易或提币权限。所有凭据均加密保存，也不会传回浏览器。登录后会立即同步一次；页面保持打开且网络正常时，Binance 与 OKX 每 15 分钟自动更新。",
+  "HODL never requests trading or withdrawal permissions. Credentials are encrypted before they are stored and are never sent to the browser. Binance, OKX, and Coinbase sync once after sign-in and every 15 minutes while this app is visible and online.":
+    "HODL 只读取账户数据，不申请交易或转账权限。密钥会先加密再保存，也不会传回浏览器。登录后会同步一次；页面保持打开且网络正常时，Binance、OKX 与 Coinbase 每 15 分钟自动更新。",
   "Schwab authorization succeeded. Account synchronization is the next step.":
     "Schwab 授权成功，下一步是同步账户。",
   "Add the Schwab Client ID, Client Secret, and exact callback URL, then restart HODL.":
@@ -242,6 +242,8 @@ export const zhMessages: Record<string, string> = {
     "同步现货余额、交易、充值与提币记录",
   "Trading + funding balances, fills, deposits, and withdrawals":
     "同步交易账户与资金账户余额、成交、充值和提币记录",
+  "Balances, trades, deposits, withdrawals, and rewards":
+    "同步余额、买卖记录、充值、提取与奖励",
   Connected: "已连接",
   "Needs attention": "连接异常",
   Saved: "已保存",
@@ -258,6 +260,7 @@ export const zhMessages: Record<string, string> = {
   "Secret key": "Secret 密钥",
   "Paste your secret key": "粘贴 Secret 密钥",
   "Required Binance settings": "Binance 权限要求",
+  "Open Binance API settings": "打开 Binance API 设置",
   "Enable Reading. Disable Spot & Margin Trading.":
     "只开启读取权限，关闭现货与杠杆交易权限。",
   "Disable Withdrawals. Add your server IP allowlist if possible.":
@@ -286,6 +289,19 @@ export const zhMessages: Record<string, string> = {
     "建议绑定服务器 IP，并使用正式环境创建的 API 密钥。",
   "Open OKX API settings": "打开 OKX API 设置",
   "Connect and sync OKX": "连接并同步 OKX",
+  "Key name": "Key Name",
+  "API secret": "API Secret",
+  "Paste the Ed25519 Base64 secret or ECDSA private key":
+    "粘贴 Ed25519 Base64 密钥或 ECDSA 私钥",
+  "Required Coinbase settings": "Coinbase 权限要求",
+  "Choose View only. Disable Trade and Transfer.":
+    "只开启 View，关闭 Trade 与 Transfer 权限。",
+  "Ed25519 is recommended. Add your server IP allowlist when possible.":
+    "建议使用 Ed25519；如条件允许，请添加服务器 IP 白名单。",
+  "Open Coinbase API settings": "打开 Coinbase API 设置",
+  "Connect and sync Coinbase": "连接并同步 Coinbase",
+  "Disconnect Coinbase": "断开 Coinbase",
+  "Disconnect Coinbase?": "断开 Coinbase？",
   "Brokerage accounts, positions, balances, and transactions":
     "同步证券账户、持仓、余额与交易记录",
   Authorized: "已授权",
@@ -455,14 +471,29 @@ export const zhMessages: Record<string, string> = {
     "请输入有效的 Binance API Key 和 Secret Key。",
   "Enter a valid OKX API key, Secret key, and Passphrase.":
     "请输入有效的 OKX API Key、Secret Key 和 Passphrase。",
+  "Enter a valid Coinbase key name and API secret.":
+    "请输入有效的 Coinbase Key Name 和 API Secret。",
   "Too many connection attempts. Wait five minutes and try again.":
     "连接尝试次数过多，请 5 分钟后重试。",
   "Invalid Binance connection.": "Binance 连接无效。",
   "Invalid OKX connection.": "OKX 连接无效。",
+  "Invalid Coinbase connection.": "Coinbase 连接无效。",
   "Binance connection not found.": "未找到 Binance 连接。",
   "OKX connection not found.": "未找到 OKX 连接。",
+  "Coinbase connection not found.": "未找到 Coinbase 连接。",
   "Binance disconnected.": "已断开 Binance。",
   "OKX disconnected.": "已断开 OKX。",
+  "Coinbase disconnected.": "已断开 Coinbase。",
+  "Paste a valid Coinbase Ed25519 API secret or ECDSA private key exactly as shown.":
+    "请完整粘贴 Coinbase 显示的 Ed25519 API Secret 或 ECDSA 私钥。",
+  "Enable View permission for this Coinbase API key.":
+    "请为 Coinbase API Key 开启 View 权限。",
+  "For safety, create a Coinbase API key with View permission only. Disable Trade and Transfer.":
+    "为保障账户安全，请仅开启 Coinbase 的 View 权限，并关闭 Trade 与 Transfer。",
+  "Coinbase rejected the API key, signature, permission, or IP allowlist.":
+    "Coinbase 拒绝了请求，请检查 Key Name、API Secret、权限与 IP 白名单。",
+  "Coinbase rate limit reached. Wait before synchronizing again.":
+    "Coinbase 请求已达到频率限制，请稍后再同步。",
   "Choose a Firstrade CSV file first.": "请先选择 Firstrade CSV 文件。",
   "Firstrade exports must be CSV files.": "请上传 Firstrade 导出的 CSV 文件。",
   "The CSV file must be smaller than 5 MB.": "CSV 文件不能超过 5 MB。",

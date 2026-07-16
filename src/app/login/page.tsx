@@ -65,7 +65,7 @@ export default async function LoginPage({
           </h1>
           <p className="mt-6 max-w-md text-base leading-7 text-muted-foreground">
             {t(
-              "Track Binance, OKX, Schwab, and Firstrade holdings without spreadsheets or fragmented dashboards.",
+              "Track Binance, OKX, Coinbase, Schwab, and Firstrade holdings without spreadsheets or fragmented dashboards.",
             )}
           </p>
         </div>

@@ -17,6 +17,7 @@ enum Currency {
 enum BrokerType {
   BINANCE
   OKX
+  COINBASE
   SCHWAB
   FIRSTRADE
 }
