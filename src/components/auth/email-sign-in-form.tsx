@@ -61,7 +61,7 @@ export function EmailSignInForm({
           aria-live="polite"
           className={
             state.status === "error"
-              ? "text-center text-xs text-rose-300"
+              ? "text-center text-xs text-rose-700 dark:text-rose-300"
               : "rounded-lg border border-primary/20 bg-primary/8 p-3 text-center text-xs leading-5 text-primary"
           }
         >

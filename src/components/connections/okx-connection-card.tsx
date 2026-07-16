@@ -102,7 +102,7 @@ export function OkxConnectionCard({
   return (
     <Card className="max-w-2xl border-0 bg-card/75 shadow-none">
       <CardHeader className="grid-cols-[auto_1fr_auto] items-center gap-x-3">
-        <span className="row-span-2 grid size-11 place-items-center rounded-xl bg-slate-100/10 font-mono text-xs font-semibold text-slate-100">
+        <span className="row-span-2 grid size-11 place-items-center rounded-xl bg-slate-900/8 font-mono text-xs font-semibold text-slate-800 dark:bg-slate-100/10 dark:text-slate-100">
           OKX
         </span>
         <CardTitle className="col-start-2">OKX</CardTitle>
@@ -113,9 +113,9 @@ export function OkxConnectionCard({
           variant="outline"
           className={
             connected
-              ? "col-start-3 row-span-2 row-start-1 border-emerald-400/20 bg-emerald-400/10 text-[10px] text-emerald-300"
+              ? "col-start-3 row-span-2 row-start-1 border-emerald-400/20 bg-emerald-400/10 text-[10px] text-emerald-700 dark:text-emerald-300"
               : connection?.status === "ERROR"
-                ? "col-start-3 row-span-2 row-start-1 border-rose-400/20 bg-rose-400/10 text-[10px] text-rose-300"
+                ? "col-start-3 row-span-2 row-start-1 border-rose-400/20 bg-rose-400/10 text-[10px] text-rose-700 dark:text-rose-300"
                 : "col-start-3 row-span-2 row-start-1 border-border text-[10px] text-muted-foreground"
           }
         >
@@ -135,14 +135,14 @@ export function OkxConnectionCard({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-lg bg-background/40 px-3 py-2.5 text-xs">
               <p className="text-muted-foreground">{t("API credentials")}</p>
-              <p className="mt-1 flex items-center gap-1 font-medium text-emerald-300">
+              <p className="mt-1 flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-300">
                 <KeyRound className="size-3" /> {t("Encrypted and saved")}
               </p>
             </div>
             <div className="rounded-lg bg-background/40 px-3 py-2.5 text-xs">
               <p className="text-muted-foreground">{t("Permissions")}</p>
               <p
-                className={`mt-1 flex items-center gap-1 font-medium ${connection.readOnly ? "text-emerald-300" : "text-muted-foreground"}`}
+                className={`mt-1 flex items-center gap-1 font-medium ${connection.readOnly ? "text-emerald-700 dark:text-emerald-300" : "text-muted-foreground"}`}
               >
                 <ShieldCheck className="size-3" />
                 {connection.readOnly
@@ -268,7 +268,7 @@ export function OkxConnectionCard({
         {(state?.message || connection?.lastError) && (
           <p
             role="status"
-            className={`rounded-lg border p-3 text-xs ${state?.status === "success" ? "border-emerald-400/20 bg-emerald-400/8 text-emerald-300" : "border-rose-400/20 bg-rose-400/8 text-rose-300"}`}
+            className={`rounded-lg border p-3 text-xs ${state?.status === "success" ? "border-emerald-400/20 bg-emerald-400/8 text-emerald-700 dark:text-emerald-300" : "border-rose-400/20 bg-rose-400/8 text-rose-700 dark:text-rose-300"}`}
           >
             {t(state?.message || connection?.lastError || "")}
           </p>

@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { I18nProvider } from "@/i18n/context";
 import { getLocale } from "@/i18n/server";
+import { ThemeProvider } from "@/theme/context";
+import { themeInitializationScript } from "@/theme/script";
+import { getThemePreference } from "@/theme/server";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -29,16 +33,26 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const locale = await getLocale();
+  const [locale, theme] = await Promise.all([
+    getLocale(),
+    getThemePreference(),
+  ]);
   return (
     <html
       lang={locale}
-      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
+      data-theme={theme}
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${geistMono.variable} ${theme === "dark" ? "dark " : ""}h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        <I18nProvider locale={locale}>
-          <TooltipProvider>{children}</TooltipProvider>
-        </I18nProvider>
+        <ThemeProvider initialTheme={theme}>
+          <I18nProvider locale={locale}>
+            <TooltipProvider>{children}</TooltipProvider>
+          </I18nProvider>
+        </ThemeProvider>
+        <Script id="hodl-theme" strategy="beforeInteractive">
+          {themeInitializationScript}
+        </Script>
       </body>
     </html>
   );

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MailCheck } from "lucide-react";
 import { BrandMark } from "@/components/brand/brand-mark";
+import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,6 +19,9 @@ export default async function VerifyEmailPage() {
   const { t } = await getTranslations();
   return (
     <main className="flex min-h-screen items-center justify-center p-6">
+      <div className="fixed right-4 top-4 z-10 sm:right-6 sm:top-6">
+        <ThemeSwitcher />
+      </div>
       <div className="w-full max-w-md space-y-6">
         <BrandMark className="justify-center" />
         <Card className="border-0 bg-card/80 shadow-2xl shadow-black/15 ring-border/80">

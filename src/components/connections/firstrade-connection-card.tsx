@@ -88,7 +88,7 @@ export function FirstradeConnectionCard({
           variant="outline"
           className={
             connection?.connected
-              ? "col-start-3 row-span-2 row-start-1 border-emerald-400/20 bg-emerald-400/10 text-[10px] text-emerald-300"
+              ? "col-start-3 row-span-2 row-start-1 border-emerald-400/20 bg-emerald-400/10 text-[10px] text-emerald-700 dark:text-emerald-300"
               : "col-start-3 row-span-2 row-start-1 border-border text-[10px] text-muted-foreground"
           }
         >
@@ -128,7 +128,7 @@ export function FirstradeConnectionCard({
           </div>
         )}
         {connection?.lastError ? (
-          <p className="mt-3 rounded-lg border border-rose-400/20 bg-rose-400/8 p-3 text-xs text-rose-300">
+          <p className="mt-3 rounded-lg border border-rose-400/20 bg-rose-400/8 p-3 text-xs text-rose-700 dark:text-rose-300">
             {t(connection.lastError)}
           </p>
         ) : null}
@@ -258,10 +258,10 @@ export function FirstradeConnectionCard({
                   className={cn(
                     "rounded-lg border p-3 text-xs",
                     state.status === "success"
-                      ? "border-emerald-400/20 bg-emerald-400/8 text-emerald-300"
+                      ? "border-emerald-400/20 bg-emerald-400/8 text-emerald-700 dark:text-emerald-300"
                       : state.status === "preview"
-                        ? "border-amber-400/20 bg-amber-400/8 text-amber-200"
-                        : "border-rose-400/20 bg-rose-400/8 text-rose-300",
+                        ? "border-amber-400/20 bg-amber-400/8 text-amber-800 dark:text-amber-200"
+                        : "border-rose-400/20 bg-rose-400/8 text-rose-700 dark:text-rose-300",
                   )}
                 >
                   <p>{t(state.message)}</p>

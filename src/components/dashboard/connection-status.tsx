@@ -37,8 +37,8 @@ export function ConnectionStatus({
             variant="outline"
             className={
               connection.connected
-                ? "border-emerald-400/20 bg-emerald-400/10 text-[10px] text-emerald-300"
-                : "border-amber-400/20 bg-amber-400/10 text-[10px] text-amber-300"
+                ? "border-emerald-400/20 bg-emerald-400/10 text-[10px] text-emerald-700 dark:text-emerald-300"
+                : "border-amber-400/20 bg-amber-400/10 text-[10px] text-amber-800 dark:text-amber-300"
             }
           >
             {connection.connected ? (

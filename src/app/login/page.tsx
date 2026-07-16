@@ -5,6 +5,7 @@ import { EmailSignInForm } from "@/components/auth/email-sign-in-form";
 import { GoogleMark } from "@/components/auth/google-mark";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -87,7 +88,10 @@ export default async function LoginPage({
             </div>
             <div className="flex items-start justify-between gap-3">
               <CardTitle className="text-2xl">{t("Sign in to HODL")}</CardTitle>
-              <LanguageSwitcher />
+              <div className="flex items-center gap-2">
+                <ThemeSwitcher />
+                <LanguageSwitcher />
+              </div>
             </div>
             <CardDescription>
               {t(
@@ -99,7 +103,7 @@ export default async function LoginPage({
             {errorMessage && (
               <p
                 role="alert"
-                className="rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-xs text-red-300"
+                className="rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-xs text-destructive"
               >
                 {errorMessage}
               </p>
@@ -144,14 +148,14 @@ export default async function LoginPage({
               )}
             </p>
             {!emailConfigured && (
-              <p className="rounded-lg border border-amber-400/20 bg-amber-400/8 p-3 text-center text-[11px] leading-5 text-amber-200">
+              <p className="rounded-lg border border-amber-400/20 bg-amber-400/8 p-3 text-center text-[11px] leading-5 text-amber-800 dark:text-amber-200">
                 {t(
                   "Email sign-in setup is required before email registration can begin.",
                 )}
               </p>
             )}
             {!googleConfigured && (
-              <p className="rounded-lg border border-amber-400/20 bg-amber-400/8 p-3 text-center text-[11px] leading-5 text-amber-200">
+              <p className="rounded-lg border border-amber-400/20 bg-amber-400/8 p-3 text-center text-[11px] leading-5 text-amber-800 dark:text-amber-200">
                 {t(
                   "Google OAuth setup is required before registration can begin.",
                 )}

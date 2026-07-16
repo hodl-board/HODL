@@ -58,7 +58,10 @@ export function MfaChallengeForm({ callbackUrl }: { callbackUrl: string }) {
         {pending ? t("Verifying...") : t("Verify and continue")}
       </Button>
       {state.message ? (
-        <p role="alert" className="text-center text-xs text-rose-300">
+        <p
+          role="alert"
+          className="text-center text-xs text-rose-700 dark:text-rose-300"
+        >
           {t(state.message)}
         </p>
       ) : null}

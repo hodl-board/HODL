@@ -61,9 +61,9 @@ function RecoveryCodes({ state }: { state: MfaSetupActionState }) {
   return (
     <div className="space-y-4 rounded-xl border border-emerald-400/20 bg-emerald-400/6 p-4">
       <div className="flex items-start gap-3">
-        <ShieldCheck className="mt-0.5 size-5 text-emerald-300" />
+        <ShieldCheck className="mt-0.5 size-5 text-emerald-700 dark:text-emerald-300" />
         <div>
-          <p className="text-sm font-medium text-emerald-200">
+          <p className="text-sm font-medium text-emerald-800 dark:text-emerald-200">
             {t("MFA enabled")}
           </p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
@@ -173,7 +173,7 @@ function EnrollmentConfirmation({
       </form>
       {state.status === "error" ? (
         <div className="flex items-center gap-3">
-          <p role="alert" className="text-xs text-rose-300">
+          <p role="alert" className="text-xs text-rose-700 dark:text-rose-300">
             {t(state.message)}
           </p>
           <form action={restartAction}>
@@ -219,7 +219,7 @@ export function MfaSettingsCard({
           variant="outline"
           className={
             enabled
-              ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
+              ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-700 dark:text-emerald-300"
               : "text-muted-foreground"
           }
         >
@@ -273,8 +273,8 @@ export function MfaSettingsCard({
                 role="status"
                 className={
                   disableState.status === "success"
-                    ? "text-xs text-emerald-300"
-                    : "text-xs text-rose-300"
+                    ? "text-xs text-emerald-700 dark:text-emerald-300"
+                    : "text-xs text-rose-700 dark:text-rose-300"
                 }
               >
                 {t(disableState.message)}
@@ -304,7 +304,10 @@ export function MfaSettingsCard({
               </Button>
             </form>
             {startState.status === "error" ? (
-              <p role="alert" className="text-xs text-rose-300">
+              <p
+                role="alert"
+                className="text-xs text-rose-700 dark:text-rose-300"
+              >
                 {t(startState.message)}
               </p>
             ) : null}

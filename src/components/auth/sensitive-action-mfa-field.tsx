@@ -43,7 +43,7 @@ export function SensitiveActionMfaField({
       {state.status === "error" ? (
         <p
           role="alert"
-          className="rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-left text-xs text-rose-300"
+          className="rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-left text-xs text-rose-700 dark:text-rose-300"
         >
           {t(state.message)}
         </p>

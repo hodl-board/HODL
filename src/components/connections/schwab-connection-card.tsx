@@ -60,7 +60,7 @@ export async function SchwabConnectionCard({
           variant="outline"
           className={
             connected
-              ? "col-start-3 row-span-2 row-start-1 border-emerald-400/20 bg-emerald-400/10 text-[10px] text-emerald-300"
+              ? "col-start-3 row-span-2 row-start-1 border-emerald-400/20 bg-emerald-400/10 text-[10px] text-emerald-700 dark:text-emerald-300"
               : "col-start-3 row-span-2 row-start-1 border-border text-[10px] text-muted-foreground"
           }
         >

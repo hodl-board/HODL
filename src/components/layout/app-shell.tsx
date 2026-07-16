@@ -5,6 +5,7 @@ import { BinanceOnlineSync } from "@/components/connections/binance-online-sync"
 import { OkxOnlineSync } from "@/components/connections/okx-online-sync";
 import { MobileNavigation } from "@/components/layout/mobile-navigation";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { MarketPricesOnlineSync } from "@/components/market-prices/market-prices-online-sync";
 import { OkxLivePriceProvider } from "@/components/market-prices/okx-live-price-provider";
 import { Navigation, PortfolioNavBadge } from "@/components/layout/navigation";
@@ -113,7 +114,8 @@ export async function AppShell({
           <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border/70 bg-background/80 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
             <MobileNavigation isAdmin={isAdmin} />
             <div className="ml-auto flex items-center gap-2">
-              <LanguageSwitcher />
+              <ThemeSwitcher />
+              <LanguageSwitcher className="w-11 px-2 [&_[data-slot=select-value]]:hidden sm:w-[116px] sm:[&_[data-slot=select-value]]:flex" />
               <Button
                 asChild
                 variant="outline"
@@ -122,7 +124,7 @@ export async function AppShell({
               >
                 <Link href="/settings">
                   <Settings className="size-3.5" />
-                  {t("Settings")}
+                  <span className="hidden sm:inline">{t("Settings")}</span>
                 </Link>
               </Button>
               <Avatar className="size-8 lg:hidden">

@@ -159,8 +159,8 @@ export default async function AdminUsersPage({
                           variant="outline"
                           className={
                             user.emailVerified
-                              ? "border-emerald-400/20 text-emerald-300"
-                              : "border-amber-400/20 text-amber-300"
+                              ? "border-emerald-400/20 text-emerald-700 dark:text-emerald-300"
+                              : "border-amber-400/20 text-amber-800 dark:text-amber-300"
                           }
                         >
                           {user.emailVerified ? t("Verified") : t("Unverified")}

@@ -71,13 +71,16 @@ export default async function AdminApiLogsPage({
       label: t("Error rate"),
       value: `${errorRate.toFixed(1)}%`,
       icon: AlertTriangle,
-      tone: errorRate > 5 ? "text-rose-300" : "text-emerald-300",
+      tone:
+        errorRate > 5
+          ? "text-rose-700 dark:text-rose-300"
+          : "text-emerald-700 dark:text-emerald-300",
     },
     {
       label: t("Errors · 24 hours"),
       value: data.summary.recentErrorCount.toLocaleString(),
       icon: ServerCog,
-      tone: "text-amber-300",
+      tone: "text-amber-800 dark:text-amber-300",
     },
     {
       label: t("Average latency"),
@@ -193,8 +196,8 @@ export default async function AdminApiLogsPage({
                       variant="outline"
                       className={
                         log.status === "ERROR"
-                          ? "border-rose-400/20 bg-rose-400/8 text-rose-300"
-                          : "border-emerald-400/20 bg-emerald-400/8 text-emerald-300"
+                          ? "border-rose-400/20 bg-rose-400/8 text-rose-700 dark:text-rose-300"
+                          : "border-emerald-400/20 bg-emerald-400/8 text-emerald-700 dark:text-emerald-300"
                       }
                     >
                       {log.status}
@@ -219,12 +222,12 @@ export default async function AdminApiLogsPage({
                     {log.errorMessage ? (
                       <div className="max-w-80">
                         {log.errorCode ? (
-                          <p className="font-mono text-[10px] text-rose-300">
+                          <p className="font-mono text-[10px] text-rose-700 dark:text-rose-300">
                             {log.errorCode}
                           </p>
                         ) : null}
                         <p
-                          className="truncate text-xs text-rose-200/90"
+                          className="truncate text-xs text-rose-700/90 dark:text-rose-200/90"
                           title={log.errorMessage}
                         >
                           {log.errorMessage}

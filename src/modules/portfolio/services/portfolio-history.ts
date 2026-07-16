@@ -54,12 +54,27 @@ export function buildConsolidatedPortfolioHistory(
       : accountSnapshots.map((snapshot) => snapshot.accountId),
   );
   const updatesByDate = new Map<string, Map<string, number>>();
+  const firstSnapshotDateByAccount = new Map<string, string>();
   for (const snapshot of accountSnapshots) {
     if (!requiredAccountIds.has(snapshot.accountId)) continue;
     const date = utcDateKey(snapshot.capturedAt);
+    if (!firstSnapshotDateByAccount.has(snapshot.accountId)) {
+      firstSnapshotDateByAccount.set(snapshot.accountId, date);
+    }
     const updates = updatesByDate.get(date) ?? new Map<string, number>();
     updates.set(snapshot.accountId, snapshot.value);
     updatesByDate.set(date, updates);
+  }
+
+  // An active account without any snapshot makes every historical total
+  // unverifiable. A newly connected account is different: it joins the
+  // portfolio from its first snapshot without erasing older valid history.
+  if (
+    [...requiredAccountIds].some(
+      (accountId) => !firstSnapshotDateByAccount.has(accountId),
+    )
+  ) {
+    return [{ date: utcDateKey(now), value: Math.max(0, currentValue) }];
   }
 
   const latestAccountValues = new Map<string, number>();
@@ -68,16 +83,20 @@ export function buildConsolidatedPortfolioHistory(
     for (const [accountId, value] of updates) {
       latestAccountValues.set(accountId, value);
     }
-    // A partial sum is not portfolio performance. Do not emit a point until
-    // every active account has been captured at least once.
+    const participatingAccountIds = [...requiredAccountIds].filter(
+      (accountId) =>
+        (firstSnapshotDateByAccount.get(accountId) ?? date) <= date,
+    );
+    // Accounts join the history on their first snapshot date. From that date
+    // onward, carry their most recent value forward between synchronizations.
     if (
-      [...requiredAccountIds].every((accountId) =>
+      participatingAccountIds.every((accountId) =>
         latestAccountValues.has(accountId),
       )
     ) {
       history.push({
         date,
-        value: [...requiredAccountIds].reduce(
+        value: participatingAccountIds.reduce(
           (total, accountId) =>
             total + (latestAccountValues.get(accountId) ?? 0),
           0,

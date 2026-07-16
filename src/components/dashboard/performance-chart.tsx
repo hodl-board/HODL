@@ -96,7 +96,9 @@ export function PerformanceChart({
           <p
             className={cn(
               "mt-1 font-mono text-xs font-medium tabular-nums",
-              valueChange >= 0 ? "text-emerald-400" : "text-rose-400",
+              valueChange >= 0
+                ? "text-emerald-600 dark:text-emerald-400"
+                : "text-rose-600 dark:text-rose-400",
             )}
           >
             {valueChange > 0 ? "+" : ""}

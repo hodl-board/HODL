@@ -1,5 +1,9 @@
 export const zhMessages: Record<string, string> = {
   Language: "语言",
+  Appearance: "外观",
+  "Follow system": "跟随系统",
+  Light: "浅色",
+  Dark: "深色",
   English: "English",
   "Simplified Chinese": "简体中文",
   Overview: "概览",

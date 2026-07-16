@@ -42,9 +42,9 @@ type SortKey = "symbol" | "marketValue" | "dailyChange" | "gain";
 
 function AssetIcon({ symbol }: { symbol: string }) {
   const colors: Record<string, string> = {
-    BTC: "bg-amber-400/15 text-amber-300",
+    BTC: "bg-amber-400/15 text-amber-800 dark:text-amber-300",
     ETH: "bg-indigo-400/15 text-indigo-300",
-    NVDA: "bg-emerald-400/15 text-emerald-300",
+    NVDA: "bg-emerald-400/15 text-emerald-700 dark:text-emerald-300",
     VOO: "bg-sky-400/15 text-sky-300",
     AAPL: "bg-zinc-300/15 text-zinc-200",
     USD: "bg-primary/15 text-primary",
@@ -396,7 +396,9 @@ export function HoldingsTable({
                 <TableCell
                   className={cn(
                     "text-right font-mono text-xs tabular-nums",
-                    dailyGain >= 0 ? "text-emerald-400" : "text-rose-400",
+                    dailyGain >= 0
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-rose-600 dark:text-rose-400",
                   )}
                 >
                   <p>
@@ -411,8 +413,8 @@ export function HoldingsTable({
                   className={cn(
                     "pr-4 text-right font-mono text-xs tabular-nums",
                     (holding.unrealizedGain ?? 0) >= 0
-                      ? "text-emerald-400"
-                      : "text-rose-400",
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-rose-600 dark:text-rose-400",
                   )}
                 >
                   <p>
