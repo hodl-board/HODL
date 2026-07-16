@@ -218,10 +218,6 @@ export const zhMessages: Record<string, string> = {
   Tether: "泰达币",
   "Portfolio values use the latest available reference rate. Rates are refreshed hourly; USDT is valued at 1 USD.":
     "投资组合使用最新可用参考汇率，每小时刷新一次；USDT 按 1 美元计价。",
-  "Cost basis method": "持仓成本算法",
-  "Average cost": "平均成本",
-  "Buys include fees in cost basis; sell fees reduce realized proceeds.":
-    "买入手续费会计入持仓成本；卖出手续费会从实际到账金额中扣除。",
   "Hide balances below $1": "隐藏低于 $1 的余额",
   "Hide small positions across portfolio views. Imported holdings and transactions are not deleted.":
     "在投资组合页面隐藏小额持仓，但不会删除已导入的持仓和交易。",

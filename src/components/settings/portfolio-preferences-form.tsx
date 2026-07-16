@@ -3,7 +3,6 @@
 import { useActionState, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -54,20 +53,6 @@ export function PortfolioPreferencesForm({
         <p className="text-[11px] text-muted-foreground">
           {t(
             "Portfolio values use the latest available reference rate. Rates are refreshed hourly; USDT is valued at 1 USD.",
-          )}
-        </p>
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="cost-method">{t("Cost basis method")}</Label>
-        <Input
-          id="cost-method"
-          value={t("Average cost")}
-          readOnly
-          className="max-w-xs"
-        />
-        <p className="text-[11px] text-muted-foreground">
-          {t(
-            "Buys include fees in cost basis; sell fees reduce realized proceeds.",
           )}
         </p>
       </div>
