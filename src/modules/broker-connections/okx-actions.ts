@@ -229,6 +229,7 @@ export async function disconnectOkx(
   if (!parsed.success) {
     return { status: "error", message: "Invalid OKX connection." };
   }
+  const deleteData = formData.get("deleteData") === "on";
 
   try {
     const userId = await requireCurrentUserId();
@@ -243,8 +244,8 @@ export async function disconnectOkx(
     if (!connection) {
       return { status: "error", message: "OKX connection not found." };
     }
-    await db.$transaction([
-      db.brokerConnection.update({
+    await db.$transaction(async (tx) => {
+      await tx.brokerConnection.update({
         where: { id: connection.id },
         data: {
           status: "DISCONNECTED",
@@ -252,22 +253,34 @@ export async function disconnectOkx(
           permissions: Prisma.JsonNull,
           lastError: null,
         },
-      }),
-      db.investmentAccount.updateMany({
-        where: { brokerConnectionId: connection.id },
-        data: { isActive: false },
-      }),
-      db.auditLog.create({
+      });
+      if (deleteData) {
+        await tx.investmentAccount.deleteMany({
+          where: { brokerConnectionId: connection.id },
+        });
+      } else {
+        await tx.investmentAccount.updateMany({
+          where: { brokerConnectionId: connection.id },
+          data: { isActive: false },
+        });
+      }
+      await tx.auditLog.create({
         data: {
           userId,
           action: "OKX_CONNECTION_DISCONNECTED",
           entityType: "BrokerConnection",
           entityId: connection.id,
+          metadata: { dataDeleted: deleteData },
         },
-      }),
-    ]);
+      });
+    });
     refreshPortfolio();
-    return { status: "success", message: "OKX disconnected." };
+    return {
+      status: "success",
+      message: deleteData
+        ? "OKX disconnected. Synchronized portfolio data was deleted."
+        : "OKX disconnected. Synchronized portfolio data was retained.",
+    };
   } catch (error) {
     return { status: "error", message: actionError(error) };
   }

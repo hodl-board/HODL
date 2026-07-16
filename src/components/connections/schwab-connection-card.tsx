@@ -1,5 +1,6 @@
 import { ExternalLink, Landmark, LockKeyhole } from "lucide-react";
 import { SchwabCsvImportDialog } from "@/components/connections/schwab-csv-import-dialog";
+import { DeleteImportedDataDialog } from "@/components/connections/delete-imported-data-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,12 +34,14 @@ interface SchwabConnectionView {
 interface SchwabConnectionCardProps {
   configured: boolean;
   connection: SchwabConnectionView | null;
+  mfaRequired: boolean;
   notice?: string;
 }
 
 export async function SchwabConnectionCard({
   configured,
   connection,
+  mfaRequired,
   notice,
 }: SchwabConnectionCardProps) {
   const { t } = await getTranslations();
@@ -163,6 +166,9 @@ export async function SchwabConnectionCard({
           </Button>
         </form>
         <SchwabCsvImportDialog imported={csvImported} />
+        {csvImported ? (
+          <DeleteImportedDataDialog broker="SCHWAB" mfaRequired={mfaRequired} />
+        ) : null}
       </CardFooter>
     </Card>
   );

@@ -69,10 +69,7 @@ export function RecentTransactions({
                 {isAssetTransfer
                   ? `${transferSign}${formatQuantity(transaction.quantity ?? 0)} ${transaction.symbol}`
                   : transaction.amount !== 0
-                    ? formatCurrency(
-                        transaction.amount,
-                        transaction.currency,
-                      )
+                    ? formatCurrency(transaction.amount, transaction.currency)
                     : transaction.quantity !== null
                       ? `${formatQuantity(transaction.quantity)} ${transaction.symbol}`
                       : "—"}

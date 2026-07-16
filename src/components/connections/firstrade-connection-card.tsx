@@ -29,6 +29,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DeleteImportedDataDialog } from "@/components/connections/delete-imported-data-dialog";
 import { cn } from "@/lib/utils";
 import { importFirstradeCsv } from "@/modules/imports/firstrade-actions";
 import { initialFirstradeImportState } from "@/modules/imports/firstrade-import-state";
@@ -48,8 +49,10 @@ interface FirstradeConnectionView {
 
 export function FirstradeConnectionCard({
   connection,
+  mfaRequired,
 }: {
   connection: FirstradeConnectionView | null;
+  mfaRequired: boolean;
 }) {
   const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -134,10 +137,10 @@ export function FirstradeConnectionCard({
         ) : null}
       </CardContent>
 
-      <CardFooter className="border-border/70 bg-background/25">
+      <CardFooter className="flex-col items-stretch gap-2 border-border/70 bg-background/25 sm:flex-row">
         <AlertDialog open={open} onOpenChange={setOpen}>
           <AlertDialogTrigger asChild>
-            <Button className="w-full">
+            <Button className="w-full sm:flex-1">
               <RefreshCw className="size-3.5" />
               {connection?.connected
                 ? t("Sync with a new CSV")
@@ -297,6 +300,12 @@ export function FirstradeConnectionCard({
             </form>
           </AlertDialogContent>
         </AlertDialog>
+        {connection?.connected ? (
+          <DeleteImportedDataDialog
+            broker="FIRSTRADE"
+            mfaRequired={mfaRequired}
+          />
+        ) : null}
       </CardFooter>
     </Card>
   );

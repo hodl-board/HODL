@@ -11,6 +11,7 @@ import {
   Unplug,
 } from "lucide-react";
 import { SensitiveActionMfaField } from "@/components/auth/sensitive-action-mfa-field";
+import { DisconnectDataOption } from "@/components/connections/disconnect-data-option";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -264,7 +265,7 @@ export function CoinbaseConnectionCard({
                 <AlertDialogTitle>{t("Disconnect Coinbase?")}</AlertDialogTitle>
                 <AlertDialogDescription>
                   {t(
-                    "The encrypted API credentials will be deleted immediately. Previously synchronized portfolio records will be retained.",
+                    "The encrypted API credentials will be deleted immediately. Choose whether to retain or permanently delete synchronized portfolio data.",
                   )}
                 </AlertDialogDescription>
               </AlertDialogHeader>
@@ -274,6 +275,7 @@ export function CoinbaseConnectionCard({
                   required={mfaRequired}
                   state={disconnectState}
                 />
+                <DisconnectDataOption id="coinbase-disconnect-delete-data" />
                 <AlertDialogFooter>
                   <AlertDialogCancel>{t("Keep connected")}</AlertDialogCancel>
                   <input

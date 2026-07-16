@@ -274,8 +274,11 @@ export const zhMessages: Record<string, string> = {
   "Disconnect Binance?": "断开 Binance？",
   "Disconnect OKX": "断开 OKX",
   "Disconnect OKX?": "断开 OKX？",
-  "The encrypted API credentials will be deleted immediately. Previously synchronized portfolio records will be retained.":
-    "加密的 API 凭据将立即删除，之前同步的投资组合记录会被保留。",
+  "The encrypted API credentials will be deleted immediately. Choose whether to retain or permanently delete synchronized portfolio data.":
+    "加密的 API 凭据会立即删除。您可以选择保留同步记录，或将相关账户、持仓和交易一并永久删除。",
+  "Delete synchronized portfolio data": "同时删除同步数据",
+  "Permanently delete this connection's accounts, holdings, transactions, and portfolio history.":
+    "永久删除此连接产生的账户、持仓、交易记录和资产历史。",
   "Keep connected": "暂不断开",
   "Verifying…": "正在验证…",
   Disconnect: "断开连接",
@@ -302,6 +305,15 @@ export const zhMessages: Record<string, string> = {
   "Connect and sync Coinbase": "连接并同步 Coinbase",
   "Disconnect Coinbase": "断开 Coinbase",
   "Disconnect Coinbase?": "断开 Coinbase？",
+  "Delete imported data": "删除导入数据",
+  "Delete {broker} imported data?": "删除 {broker} 导入的数据？",
+  "This permanently deletes all Firstrade accounts, holdings, transactions, portfolio history, and import records from HODL.":
+    "这会从 HODL 永久删除所有 Firstrade 账户、持仓、交易记录、资产历史和导入记录。",
+  "This permanently deletes CSV-imported Schwab accounts, holdings, transactions, portfolio history, and import records. Schwab OAuth authorization is kept.":
+    "这会永久删除通过 CSV 导入的 Schwab 账户、持仓、交易记录、资产历史和导入记录；Schwab OAuth 授权会继续保留。",
+  "Keep imported data": "保留导入数据",
+  "Deleting…": "正在删除…",
+  "Delete data": "删除数据",
   "Brokerage accounts, positions, balances, and transactions":
     "同步证券账户、持仓、余额与交易记录",
   Authorized: "已授权",
@@ -484,6 +496,23 @@ export const zhMessages: Record<string, string> = {
   "Binance disconnected.": "已断开 Binance。",
   "OKX disconnected.": "已断开 OKX。",
   "Coinbase disconnected.": "已断开 Coinbase。",
+  "Binance disconnected. Synchronized portfolio data was deleted.":
+    "Binance 已断开，相关同步数据已删除。",
+  "Binance disconnected. Synchronized portfolio data was retained.":
+    "Binance 已断开，之前的同步数据已保留。",
+  "OKX disconnected. Synchronized portfolio data was deleted.":
+    "OKX 已断开，相关同步数据已删除。",
+  "OKX disconnected. Synchronized portfolio data was retained.":
+    "OKX 已断开，之前的同步数据已保留。",
+  "Coinbase disconnected. Synchronized portfolio data was deleted.":
+    "Coinbase 已断开，相关同步数据已删除。",
+  "Coinbase disconnected. Synchronized portfolio data was retained.":
+    "Coinbase 已断开，之前的同步数据已保留。",
+  "Invalid imported broker data.": "导入数据所属平台无效。",
+  "Firstrade imported data was deleted.": "Firstrade 导入数据已删除。",
+  "Schwab imported data was deleted.": "Schwab 导入数据已删除。",
+  "Imported portfolio data could not be deleted.":
+    "暂时无法删除导入数据，请重试。",
   "Paste a valid Coinbase Ed25519 API secret or ECDSA private key exactly as shown.":
     "请完整粘贴 Coinbase 显示的 Ed25519 API Secret 或 ECDSA 私钥。",
   "Enable View permission for this Coinbase API key.":

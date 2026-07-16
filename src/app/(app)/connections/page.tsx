@@ -81,9 +81,13 @@ export default async function ConnectionsPage({
         <SchwabConnectionCard
           configured={isSchwabOAuthConfigured()}
           connection={schwab}
+          mfaRequired={mfaRequired}
           notice={schwabNotice}
         />
-        <FirstradeConnectionCard connection={firstrade} />
+        <FirstradeConnectionCard
+          connection={firstrade}
+          mfaRequired={mfaRequired}
+        />
       </div>
     </div>
   );

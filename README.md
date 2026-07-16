@@ -20,6 +20,7 @@ This repository contains a runnable application foundation: a database-backed da
 - AES-256-GCM helpers for broker API keys and OAuth tokens
 - Auth.js Google OAuth with automatic first-login registration, persisted user/account records, stateless sessions, verified-email enforcement, CSRF protection, optimistic route checks in Proxy, and a second session check in the protected layout
 - Generic CSV holding validation, row-level errors, SHA-256 file fingerprints, and transaction fingerprinting
+- Explicit data-retention controls: API credentials can be disconnected while retaining history or while permanently deleting that connection's synchronized data; Firstrade and Schwab CSV data can be deleted independently with MFA protection
 - Docker Compose services for the application and PostgreSQL
 - Unit tests for average cost, realized and unrealized P&L, total return, allocations, currency conversion, aggregation, CSV validation, duplicate detection, credential encryption, and Binance, OKX, and Coinbase response normalization
 
@@ -214,7 +215,7 @@ These calculations are portfolio analytics, not tax advice.
 - Auth.js provides signed, HTTP-only, SameSite cookies and request forgery protection. Production traffic must use HTTPS so cookies are Secure.
 - Google sign-in is accepted only when Google reports a verified email address. HODL stores the Google account link, email, display name, and profile image, but deliberately does not persist Google access, refresh, or ID tokens because it does not need access to Google services.
 - Proxy only performs a fast optimistic redirect. Protected layouts and every future data-access or mutation function must independently verify the session and ownership.
-- Destructive connection actions use an explicit confirmation dialog. Live implementations must write a redacted audit event.
+- Destructive connection and imported-data actions require an explicit confirmation, a fresh MFA or recovery code when MFA is enabled, and a redacted audit event. Deletion is scoped to the selected broker connection so matching symbols held at other brokers are untouched.
 - Sensitive route handlers must validate request bodies with Zod and use both application-level and reverse-proxy rate limiting before being enabled.
 - Do not log request bodies from credential, OAuth, or broker endpoints. The encryption helpers and adapters intentionally expose no debug representation of secrets.
 
@@ -238,7 +239,6 @@ A cron-driven worker can call this boundary for the MVP. Moving to Redis, Rabbit
 - Extend Binance coverage to Convert, Funding Wallet, Simple Earn, Margin, and Futures as explicitly separated account types.
 - Add an explicit historical-symbol/import workflow for fully exited Spot assets that Binance cannot discover through its symbol-required trade endpoint.
 - Complete Schwab refresh rotation, account/position normalization, and transaction pagination.
-- Add the interactive CSV preview/mapping/correction Server Actions and imported-file storage.
 - Persist sync progress, add retry/backoff and locking, and schedule the worker process.
 - Add a production market-data provider, historical exchange rates, and daily snapshots.
 - Add audited, rate-limited Zod route handlers for connection, import, and synchronization mutations.
