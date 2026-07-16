@@ -40,6 +40,7 @@ export function AppShell({
   baseCurrency,
   exchangeRateAsOf,
   usdToBaseRate,
+  cryptoSymbols,
 }: {
   children: React.ReactNode;
   user: ShellUser;
@@ -48,11 +49,15 @@ export function AppShell({
   baseCurrency: SupportedCurrency;
   exchangeRateAsOf: string;
   usdToBaseRate: number;
+  cryptoSymbols: string[];
 }) {
   const initials = getInitials(user);
 
   return (
-    <OkxLivePriceProvider usdToBaseRate={usdToBaseRate}>
+    <OkxLivePriceProvider
+      usdToBaseRate={usdToBaseRate}
+      cryptoSymbols={cryptoSymbols}
+    >
       <div className="min-h-screen bg-background">
         <BinanceOnlineSync userId={user.id} loginSessionId={loginSessionId} />
         <OkxOnlineSync userId={user.id} loginSessionId={loginSessionId} />

@@ -196,7 +196,8 @@ export function PerformanceChart({
       </ChartContainer>
       {visibleData.length < 2 ? (
         <p className="mt-2 text-center text-[11px] text-muted-foreground">
-          More history will appear after future synchronizations.
+          Complete history starts after every active account is captured.
+          Partial account totals are not shown.
         </p>
       ) : null}
     </div>

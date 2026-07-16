@@ -76,4 +76,51 @@ describe("consolidated portfolio history", () => {
 
     expect(history[0]).toEqual({ date: "2026-01-01", value: 50 });
   });
+
+  it("does not present incomplete account history as portfolio performance", () => {
+    const history = buildConsolidatedPortfolioHistory(
+      [
+        {
+          accountId: "binance",
+          capturedAt: new Date("2026-01-01T10:00:00.000Z"),
+          value: 875,
+        },
+        {
+          accountId: "schwab",
+          capturedAt: new Date("2026-01-01T11:00:00.000Z"),
+          value: 1020,
+        },
+      ],
+      7360,
+      new Date("2026-01-02T12:00:00.000Z"),
+      ["binance", "schwab", "firstrade"],
+    );
+
+    expect(history).toEqual([{ date: "2026-01-02", value: 7360 }]);
+  });
+
+  it("ignores snapshots from inactive accounts", () => {
+    const history = buildConsolidatedPortfolioHistory(
+      [
+        {
+          accountId: "active",
+          capturedAt: new Date("2026-01-01T10:00:00.000Z"),
+          value: 100,
+        },
+        {
+          accountId: "closed",
+          capturedAt: new Date("2026-01-01T11:00:00.000Z"),
+          value: 999,
+        },
+      ],
+      105,
+      new Date("2026-01-02T12:00:00.000Z"),
+      ["active"],
+    );
+
+    expect(history).toEqual([
+      { date: "2026-01-01", value: 100 },
+      { date: "2026-01-02", value: 105 },
+    ]);
+  });
 });

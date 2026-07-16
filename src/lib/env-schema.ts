@@ -29,10 +29,6 @@ export const serverEnvSchema = z.object({
   ENCRYPTION_KEY: encryptionKeySchema,
   BINANCE_API_BASE_URL: z.string().url().default("https://api.binance.com"),
   OKX_API_BASE_URL: z.string().url().default("https://www.okx.com"),
-  OKX_PUBLIC_WS_URL: z
-    .string()
-    .url()
-    .default("wss://ws.okx.com:8443/ws/v5/public"),
   SCHWAB_API_BASE_URL: z.string().url().default("https://api.schwabapi.com"),
   SCHWAB_CLIENT_ID: z.string().optional(),
   SCHWAB_CLIENT_SECRET: z.string().optional(),

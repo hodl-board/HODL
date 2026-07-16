@@ -16,6 +16,7 @@ import {
   RUNNING_SYNC_STALE_AFTER_MS,
 } from "@/modules/broker-connections/online-sync-policy";
 import { syncBinanceConnection } from "@/modules/broker-connections/services/binance-sync";
+import { captureCurrentPortfolioSnapshots } from "@/modules/portfolio/services/capture-current-portfolio-snapshots";
 
 const connectSchema = z.object({
   apiKey: z.string().trim().min(16).max(255),
@@ -131,6 +132,7 @@ export async function connectBinance(
     });
 
     const result = await syncBinanceConnection(userId, connection.id);
+    await captureCurrentPortfolioSnapshots(userId);
     refreshPortfolio();
     return {
       status: "success",
@@ -185,6 +187,7 @@ export async function syncBinance(
   try {
     const userId = await requireCurrentUserId();
     const result = await syncBinanceConnection(userId, parsed.data);
+    await captureCurrentPortfolioSnapshots(userId);
     refreshPortfolio();
     return {
       status: "success",
@@ -232,6 +235,7 @@ export async function syncCurrentUserBinance(): Promise<void> {
 
   try {
     await syncBinanceConnection(userId, connection.id);
+    await captureCurrentPortfolioSnapshots(userId);
     refreshPortfolio();
   } catch {
     // The sync service records the failure and the next online interval retries.

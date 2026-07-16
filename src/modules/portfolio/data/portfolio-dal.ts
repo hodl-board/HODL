@@ -191,6 +191,11 @@ export async function getPortfolioData() {
       } satisfies PortfolioHolding,
     })),
   );
+  // Visibility preferences only hide rows. They must not change portfolio
+  // totals, allocation, or performance calculations.
+  const calculationHoldings = holdingRows
+    .filter((row) => isHoldingVisible(row.marketValueUsd, false))
+    .map((row) => row.holding);
   const holdings = holdingRows
     .filter((row) =>
       isHoldingVisible(
@@ -228,16 +233,16 @@ export async function getPortfolioData() {
     }),
   );
 
-  const totalValue = holdings.reduce(
+  const totalValue = calculationHoldings.reduce(
     (sum, holding) => sum + holding.marketValue,
     0,
   );
-  const dailyGain = holdings.reduce(
+  const dailyGain = calculationHoldings.reduce(
     (sum, holding) =>
       sum + calculateDailyGainAmount(holding.marketValue, holding.dailyChange),
     0,
   );
-  const unrealizedGain = holdings.reduce(
+  const unrealizedGain = calculationHoldings.reduce(
     (sum, holding) => sum + (holding.unrealizedGain ?? 0),
     0,
   );
@@ -274,7 +279,7 @@ export async function getPortfolioData() {
 
   const byAsset = new Map<string, number>();
   const byBroker = new Map<string, number>();
-  for (const holding of holdings) {
+  for (const holding of calculationHoldings) {
     byAsset.set(
       holding.assetType,
       (byAsset.get(holding.assetType) ?? 0) + holding.marketValue,
@@ -292,6 +297,8 @@ export async function getPortfolioData() {
       value: convert(Number(snapshot.totalValue), snapshot.currency),
     })),
     totalValue,
+    new Date(),
+    accounts.map((account) => account.id),
   );
   const lastSyncAt =
     connections
@@ -312,6 +319,7 @@ export async function getPortfolioData() {
       realizedGain,
     },
     holdings,
+    calculationHoldings,
     transactions: portfolioTransactions,
     history,
     assetAllocation: allocation(byAsset),

@@ -10,27 +10,11 @@ export interface OkxLivePrice {
 
 export type OkxLiveStreamStatus = "connecting" | "live" | "reconnecting";
 
-export type OkxLiveStreamEvent =
-  | {
-      type: "prices";
-      prices: OkxLivePrice[];
-    }
-  | {
-      type: "status";
-      status: OkxLiveStreamStatus;
-    };
-
-interface OkxTickerPush {
-  arg?: {
-    channel?: string;
-    instId?: string;
-  };
-  data?: Array<{
-    instId?: string;
-    last?: string;
-    open24h?: string;
-    ts?: string;
-  }>;
+interface OkxTickerRow {
+  instId?: string;
+  last?: string;
+  open24h?: string;
+  ts?: string;
 }
 
 function finiteNumber(value: unknown): number | null {
@@ -38,31 +22,26 @@ function finiteNumber(value: unknown): number | null {
   return Number.isFinite(number) ? number : null;
 }
 
-export function parseOkxTickerPush(raw: string): OkxLivePrice | null {
-  let payload: OkxTickerPush;
-  try {
-    payload = JSON.parse(raw) as OkxTickerPush;
-  } catch {
-    return null;
-  }
-
-  if (payload.arg?.channel !== "tickers") return null;
-  const ticker = payload.data?.[0];
-  const instrument = ticker?.instId || payload.arg.instId;
-  if (!ticker || !instrument?.endsWith("-USDT")) return null;
-
-  const price = finiteNumber(ticker.last);
-  const open24h = finiteNumber(ticker.open24h);
-  const timestamp = finiteNumber(ticker.ts);
-  if (price === null || price <= 0) return null;
-
-  return {
-    symbol: instrument.slice(0, -"-USDT".length),
-    instrument,
-    price,
-    dailyChange: open24h !== null && open24h > 0 ? price / open24h - 1 : 0,
-    updatedAt: new Date(timestamp ?? Date.now()).toISOString(),
-  };
+export function parseOkxTickerRows(rows: unknown): OkxLivePrice[] {
+  if (!Array.isArray(rows)) return [];
+  return rows.flatMap((value) => {
+    const ticker = value as OkxTickerRow;
+    const instrument = ticker.instId;
+    if (!instrument?.endsWith("-USDT")) return [];
+    const price = finiteNumber(ticker.last);
+    const open24h = finiteNumber(ticker.open24h);
+    const timestamp = finiteNumber(ticker.ts);
+    if (price === null || price <= 0) return [];
+    return [
+      {
+        symbol: instrument.slice(0, -"-USDT".length),
+        instrument,
+        price,
+        dailyChange: open24h !== null && open24h > 0 ? price / open24h - 1 : 0,
+        updatedAt: new Date(timestamp ?? Date.now()).toISOString(),
+      },
+    ];
+  });
 }
 
 export function applyOkxLivePrices(
@@ -71,7 +50,7 @@ export function applyOkxLivePrices(
   usdToBaseRate = 1,
 ): PortfolioHolding[] {
   return holdings.map((holding) => {
-    if (holding.broker !== "OKX") return holding;
+    if (holding.assetType !== "Crypto") return holding;
     const quote = prices.get(holding.symbol);
     if (!quote) return holding;
 

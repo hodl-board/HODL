@@ -16,6 +16,7 @@ import {
 import { sealOkxCredentials } from "@/modules/broker-connections/services/okx-credentials";
 import { OkxConnectionConfigurationError } from "@/modules/broker-connections/services/okx-connection-validation";
 import { syncOkxConnection } from "@/modules/broker-connections/services/okx-sync";
+import { captureCurrentPortfolioSnapshots } from "@/modules/portfolio/services/capture-current-portfolio-snapshots";
 
 const connectSchema = z.object({
   apiKey: z.string().trim().min(8).max(255),
@@ -127,6 +128,7 @@ export async function connectOkx(
       },
     });
     const result = await syncOkxConnection(userId, connection.id);
+    await captureCurrentPortfolioSnapshots(userId);
     refreshPortfolio();
     return {
       status: "success",
@@ -170,6 +172,7 @@ export async function syncOkx(
   try {
     const userId = await requireCurrentUserId();
     const result = await syncOkxConnection(userId, parsed.data);
+    await captureCurrentPortfolioSnapshots(userId);
     refreshPortfolio();
     return {
       status: "success",
@@ -211,6 +214,7 @@ export async function syncCurrentUserOkx(): Promise<void> {
   if (runningJob) return;
   try {
     await syncOkxConnection(userId, connection.id);
+    await captureCurrentPortfolioSnapshots(userId);
     refreshPortfolio();
   } catch {
     // The sync service records the failure and the next online interval retries.

@@ -5,6 +5,7 @@ import type { FirstradeImportState } from "@/modules/imports/firstrade-import-st
 import { requireCurrentUserId } from "@/modules/auth/services/current-user";
 import { importFirstradeCsvFile } from "@/modules/imports/services/firstrade-import";
 import { syncGlobalStockPrices } from "@/modules/market-prices/services/global-stock-price-sync";
+import { captureCurrentPortfolioSnapshots } from "@/modules/portfolio/services/capture-current-portfolio-snapshots";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -44,6 +45,7 @@ export async function importFirstradeCsv(
       await file.text(),
     );
     const priceSync = await syncGlobalStockPrices().catch(() => null);
+    await captureCurrentPortfolioSnapshots(userId);
     revalidatePath("/", "layout");
 
     if (result.duplicate) {

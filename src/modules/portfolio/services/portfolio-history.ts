@@ -21,6 +21,7 @@ export function buildConsolidatedPortfolioHistory(
   snapshots: PortfolioSnapshotValue[],
   currentValue: number,
   now = new Date(),
+  activeAccountIds?: readonly string[],
 ): PortfolioHistoryPoint[] {
   const ordered = snapshots
     .filter(
@@ -47,8 +48,14 @@ export function buildConsolidatedPortfolioHistory(
     return [...byDate.entries()].map(([date, value]) => ({ date, value }));
   }
 
+  const requiredAccountIds = new Set(
+    activeAccountIds !== undefined
+      ? activeAccountIds
+      : accountSnapshots.map((snapshot) => snapshot.accountId),
+  );
   const updatesByDate = new Map<string, Map<string, number>>();
   for (const snapshot of accountSnapshots) {
+    if (!requiredAccountIds.has(snapshot.accountId)) continue;
     const date = utcDateKey(snapshot.capturedAt);
     const updates = updatesByDate.get(date) ?? new Map<string, number>();
     updates.set(snapshot.accountId, snapshot.value);
@@ -61,13 +68,22 @@ export function buildConsolidatedPortfolioHistory(
     for (const [accountId, value] of updates) {
       latestAccountValues.set(accountId, value);
     }
-    history.push({
-      date,
-      value: [...latestAccountValues.values()].reduce(
-        (total, value) => total + value,
-        0,
-      ),
-    });
+    // A partial sum is not portfolio performance. Do not emit a point until
+    // every active account has been captured at least once.
+    if (
+      [...requiredAccountIds].every((accountId) =>
+        latestAccountValues.has(accountId),
+      )
+    ) {
+      history.push({
+        date,
+        value: [...requiredAccountIds].reduce(
+          (total, accountId) =>
+            total + (latestAccountValues.get(accountId) ?? 0),
+          0,
+        ),
+      });
+    }
   }
 
   const today = utcDateKey(now);

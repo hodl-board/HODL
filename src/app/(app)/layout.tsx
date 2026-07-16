@@ -21,12 +21,20 @@ export default async function ApplicationLayout({
   ) {
     redirect("/mfa?callbackUrl=/dashboard");
   }
-  const [preferences, rates] = await Promise.all([
+  const [preferences, rates, cryptoHoldings] = await Promise.all([
     getDb().user.findUnique({
       where: { id: session.user.id },
       select: { baseCurrency: true },
     }),
     getLatestCurrencyRates(),
+    getDb().holding.findMany({
+      where: {
+        quantity: { gt: 0 },
+        asset: { type: "CRYPTO" },
+        account: { userId: session.user.id, isActive: true },
+      },
+      select: { asset: { select: { symbol: true } } },
+    }),
   ]);
   return (
     <AppShell
@@ -36,6 +44,9 @@ export default async function ApplicationLayout({
       baseCurrency={preferences?.baseCurrency ?? "USD"}
       exchangeRateAsOf={rates.asOf}
       usdToBaseRate={rates.usdRates[preferences?.baseCurrency ?? "USD"]}
+      cryptoSymbols={[
+        ...new Set(cryptoHoldings.map((holding) => holding.asset.symbol)),
+      ]}
     >
       {children}
     </AppShell>

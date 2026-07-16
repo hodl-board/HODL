@@ -72,7 +72,7 @@ export default async function DashboardPage() {
       </div>
 
       <LivePortfolioMetrics
-        holdings={portfolio.holdings}
+        holdings={portfolio.calculationHoldings}
         realizedGain={portfolioSummary.realizedGain}
         currency={portfolio.baseCurrency}
       />
@@ -87,13 +87,13 @@ export default async function DashboardPage() {
           </CardHeader>
           <CardContent>
             <LivePortfolioValue
-              holdings={portfolio.holdings}
+              holdings={portfolio.calculationHoldings}
               currency={portfolio.baseCurrency}
             />
             <PerformanceChart
               data={portfolio.history}
               currency={portfolio.baseCurrency}
-              holdings={portfolio.holdings}
+              holdings={portfolio.calculationHoldings}
             />
           </CardContent>
         </Card>

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PortfolioHolding } from "@/modules/portfolio/types";
 import {
   applyOkxLivePrices,
-  parseOkxTickerPush,
+  parseOkxTickerRows,
   type OkxLivePrice,
 } from "./okx-live-prices";
 
@@ -24,36 +24,12 @@ const holding: PortfolioHolding = {
 };
 
 describe("OKX live prices", () => {
-  it("parses a ticker push into a USDT quote", () => {
-    const result = parseOkxTickerPush(
-      JSON.stringify({
-        arg: { channel: "tickers", instId: "BTC-USDT" },
-        data: [
-          {
-            instId: "BTC-USDT",
-            last: "105",
-            open24h: "100",
-            ts: "1784073600000",
-          },
-        ],
-      }),
-    );
-
-    expect(result).toMatchObject({
-      symbol: "BTC",
-      instrument: "BTC-USDT",
-      price: 105,
-      updatedAt: "2026-07-15T00:00:00.000Z",
-    });
-    expect(result?.dailyChange).toBeCloseTo(0.05);
-  });
-
-  it("updates only the OKX copy when another broker holds the same symbol", () => {
-    const firstradeHolding: PortfolioHolding = {
+  it("updates every crypto copy when multiple brokers hold the same symbol", () => {
+    const binanceHolding: PortfolioHolding = {
       ...holding,
-      id: "firstrade-btc",
-      broker: "Firstrade",
-      account: "Firstrade Account",
+      id: "binance-btc",
+      broker: "Binance",
+      account: "Binance Spot",
     };
     const quote: OkxLivePrice = {
       symbol: "BTC",
@@ -64,7 +40,7 @@ describe("OKX live prices", () => {
     };
 
     const result = applyOkxLivePrices(
-      [holding, firstradeHolding],
+      [holding, binanceHolding],
       new Map([["BTC", quote]]),
     );
 
@@ -74,14 +50,31 @@ describe("OKX live prices", () => {
       unrealizedGain: 30,
       dailyChange: 0.05,
     });
-    expect(result[1]).toBe(firstradeHolding);
+    expect(result[1]).toMatchObject({
+      marketPrice: 105,
+      marketValue: 210,
+      dailyChange: 0.05,
+    });
   });
 
-  it("ignores malformed and non-ticker messages", () => {
-    expect(parseOkxTickerPush("not-json")).toBeNull();
-    expect(
-      parseOkxTickerPush(JSON.stringify({ event: "subscribe" })),
-    ).toBeNull();
+  it("parses the public REST ticker response", () => {
+    const [result] = parseOkxTickerRows([
+      {
+        instId: "BTC-USDT",
+        last: "105",
+        open24h: "100",
+        ts: "1784073600000",
+      },
+      { instId: "ETH-USDC", last: "2500" },
+      { instId: "BAD-USDT", last: "" },
+    ]);
+    expect(result).toMatchObject({
+      symbol: "BTC",
+      instrument: "BTC-USDT",
+      price: 105,
+      updatedAt: "2026-07-15T00:00:00.000Z",
+    });
+    expect(result?.dailyChange).toBeCloseTo(0.05);
   });
 
   it("converts live USDT quotes into the selected base currency", () => {

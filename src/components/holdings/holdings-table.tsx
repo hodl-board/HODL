@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -56,6 +56,53 @@ function AssetIcon({ symbol }: { symbol: string }) {
       )}
     >
       {symbol.slice(0, 2)}
+    </span>
+  );
+}
+
+function LivePriceCell({ holding }: { holding: PortfolioHolding }) {
+  const element = useRef<HTMLSpanElement>(null);
+  const previousPrice = useRef(holding.marketPrice);
+
+  useEffect(() => {
+    const previous = previousPrice.current;
+    previousPrice.current = holding.marketPrice;
+    if (
+      previous === holding.marketPrice ||
+      previous <= 0 ||
+      holding.marketPrice <= 0
+    ) {
+      return;
+    }
+    const rising = holding.marketPrice > previous;
+    element.current?.animate(
+      [
+        {
+          backgroundColor: rising
+            ? "rgba(52, 211, 153, 0.22)"
+            : "rgba(251, 113, 133, 0.22)",
+          color: rising ? "rgb(52, 211, 153)" : "rgb(251, 113, 133)",
+          transform: "translateY(-1px) scale(1.035)",
+        },
+        {
+          backgroundColor: "transparent",
+          color: "inherit",
+          transform: "translateY(0) scale(1)",
+        },
+      ],
+      { duration: 700, easing: "ease-out" },
+    );
+  }, [holding.marketPrice]);
+
+  return (
+    <span
+      ref={element}
+      className="inline-block rounded px-1 py-0.5"
+      title={`Last quote: ${new Date(holding.lastUpdated).toLocaleString()}`}
+    >
+      {holding.marketPrice > 0
+        ? formatCurrency(holding.marketPrice, holding.currency)
+        : "Unavailable"}
     </span>
   );
 }
@@ -220,9 +267,7 @@ export function HoldingsTable({
                 Asset {sortIcon("symbol")}
               </Button>
             </TableHead>
-            <TableHead className={cn(compact && "hidden 2xl:table-cell")}>
-              Broker
-            </TableHead>
+            <TableHead>Broker</TableHead>
             <TableHead
               className={cn("text-right", compact && "hidden 2xl:table-cell")}
             >
@@ -233,7 +278,7 @@ export function HoldingsTable({
             >
               Avg. cost
             </TableHead>
-            <TableHead className="text-right">Price</TableHead>
+            <TableHead className="text-right">Market price</TableHead>
             <TableHead className="text-right">
               <Button
                 variant="ghost"
@@ -241,7 +286,7 @@ export function HoldingsTable({
                 className="h-8 px-2 text-xs"
                 onClick={() => changeSort("marketValue")}
               >
-                Value {sortIcon("marketValue")}
+                Position value {sortIcon("marketValue")}
               </Button>
             </TableHead>
             <TableHead className="text-right">
@@ -289,16 +334,17 @@ export function HoldingsTable({
                     </div>
                   </div>
                 </TableCell>
-                <TableCell className={cn(compact && "hidden 2xl:table-cell")}>
+                <TableCell>
                   <Badge
                     variant="outline"
                     className="border-border/80 text-[10px] font-normal text-muted-foreground"
                   >
                     {holding.broker}
-                    {holding.broker === "OKX" && okxLiveStatus === "live" ? (
+                    {holding.assetType === "Crypto" &&
+                    okxLiveStatus === "live" ? (
                       <span
                         className="ml-1 size-1.5 rounded-full bg-emerald-400"
-                        title="Live OKX price"
+                        title="Live crypto market price"
                       />
                     ) : null}
                   </Badge>
@@ -321,13 +367,8 @@ export function HoldingsTable({
                     ? "—"
                     : formatCurrency(holding.averageCost, holding.currency)}
                 </TableCell>
-                <TableCell
-                  className="text-right font-mono text-xs tabular-nums"
-                  title={`Last quote: ${new Date(holding.lastUpdated).toLocaleString()}`}
-                >
-                  {holding.marketPrice > 0
-                    ? formatCurrency(holding.marketPrice, holding.currency)
-                    : "Unavailable"}
+                <TableCell className="text-right font-mono text-xs tabular-nums">
+                  <LivePriceCell holding={holding} />
                 </TableCell>
                 <TableCell className="text-right font-mono text-xs font-medium tabular-nums">
                   {formatCurrency(holding.marketValue, holding.currency)}
