@@ -87,6 +87,21 @@ export function calculateDailyChange(
   return currentValue - previousValue;
 }
 
+export function calculateDailyGainAmount(
+  currentValue: number,
+  dailyChangeRate: number,
+): number {
+  if (
+    !Number.isFinite(currentValue) ||
+    !Number.isFinite(dailyChangeRate) ||
+    dailyChangeRate <= -1
+  ) {
+    return 0;
+  }
+  const previousValue = currentValue / (1 + dailyChangeRate);
+  return currentValue - previousValue;
+}
+
 export function calculateTotalReturn(
   currentValue: number,
   netContributions: number,

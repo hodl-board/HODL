@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   calculateAllocation,
   calculateAverageCost,
+  calculateDailyGainAmount,
   calculateTotalReturn,
   calculateUnrealizedGain,
 } from "./performance";
@@ -46,5 +47,11 @@ describe("portfolio performance calculations", () => {
   it("calculates total return against net contributions", () => {
     expect(calculateTotalReturn(1200, 1000)).toBeCloseTo(0.2);
     expect(calculateTotalReturn(1200, 0)).toBeNull();
+  });
+
+  it("turns a daily percentage into the matching value change", () => {
+    expect(calculateDailyGainAmount(110, 0.1)).toBeCloseTo(10);
+    expect(calculateDailyGainAmount(90, -0.1)).toBeCloseTo(-10);
+    expect(calculateDailyGainAmount(100, -1)).toBe(0);
   });
 });

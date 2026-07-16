@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { syncCurrentUserOkx } from "@/modules/broker-connections/okx-actions";
 import {
   ONLINE_SYNC_INTERVAL_MS,
@@ -10,6 +11,7 @@ import {
   readOnlineSyncStorage,
   writeOnlineSyncStorage,
 } from "@/modules/broker-connections/online-sync-storage";
+import { announcePortfolioPricesUpdated } from "@/modules/market-prices/portfolio-live-events";
 
 export function OkxOnlineSync({
   userId,
@@ -18,6 +20,7 @@ export function OkxOnlineSync({
   userId: string;
   loginSessionId: string;
 }) {
+  const router = useRouter();
   useEffect(() => {
     const loginKey = `hodl:okx:last-login-session:${userId}`;
     const requestKey = `hodl:okx:last-online-sync:${userId}`;
@@ -48,6 +51,8 @@ export function OkxOnlineSync({
       writeOnlineSyncStorage(requestKey, String(now));
       try {
         await syncCurrentUserOkx();
+        announcePortfolioPricesUpdated();
+        router.refresh();
       } finally {
         if (!disposed) requestInFlight = false;
       }
@@ -71,6 +76,6 @@ export function OkxOnlineSync({
       );
       window.removeEventListener("online", handleAvailabilityChange);
     };
-  }, [loginSessionId, userId]);
+  }, [loginSessionId, router, userId]);
   return null;
 }

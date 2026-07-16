@@ -45,6 +45,7 @@ export interface AllocationSlice {
 }
 
 export interface PortfolioHistoryPoint {
+  /** UTC calendar date in YYYY-MM-DD format. */
   date: string;
   value: number;
 }

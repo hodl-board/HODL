@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { syncGlobalMarketPrices } from "@/modules/market-prices/actions";
 import {
   readOnlineSyncStorage,
   writeOnlineSyncStorage,
 } from "@/modules/broker-connections/online-sync-storage";
 import { MARKET_PRICE_ONLINE_INTERVAL_MS } from "@/modules/market-prices/market-sync-policy";
+import { announcePortfolioPricesUpdated } from "@/modules/market-prices/portfolio-live-events";
 
 export function MarketPricesOnlineSync({
   userId,
@@ -15,6 +17,7 @@ export function MarketPricesOnlineSync({
   userId: string;
   loginSessionId: string;
 }) {
+  const router = useRouter();
   useEffect(() => {
     const loginKey = `hodl:market-prices:last-login-session:${userId}`;
     const requestKey = `hodl:market-prices:last-online-sync:${userId}`;
@@ -53,6 +56,8 @@ export function MarketPricesOnlineSync({
       writeOnlineSyncStorage(requestKey, String(now));
       try {
         await syncGlobalMarketPrices();
+        announcePortfolioPricesUpdated();
+        router.refresh();
       } finally {
         if (!disposed) requestInFlight = false;
       }
@@ -76,7 +81,7 @@ export function MarketPricesOnlineSync({
       );
       window.removeEventListener("online", handleAvailabilityChange);
     };
-  }, [loginSessionId, userId]);
+  }, [loginSessionId, router, userId]);
 
   return null;
 }

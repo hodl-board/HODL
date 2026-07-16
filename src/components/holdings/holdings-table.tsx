@@ -13,8 +13,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  useOkxLiveHoldings,
+  useLiveHoldings,
   useOkxLivePriceStatus,
+  usePortfolioLivePriceStatus,
 } from "@/components/market-prices/okx-live-price-provider";
 import {
   Select,
@@ -33,9 +34,10 @@ import {
 } from "@/components/ui/table";
 import { formatCurrency, formatPercent, formatQuantity } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { calculateDailyGainAmount } from "@/modules/portfolio/services/performance";
 import type { PortfolioHolding } from "@/modules/portfolio/types";
 
-type SortKey = "symbol" | "marketValue" | "gain";
+type SortKey = "symbol" | "marketValue" | "dailyChange" | "gain";
 
 function AssetIcon({ symbol }: { symbol: string }) {
   const colors: Record<string, string> = {
@@ -65,8 +67,9 @@ export function HoldingsTable({
   holdings: PortfolioHolding[];
   compact?: boolean;
 }) {
-  const liveHoldings = useOkxLiveHoldings(holdings);
+  const liveHoldings = useLiveHoldings(holdings);
   const okxLiveStatus = useOkxLivePriceStatus();
+  const { portfolioStatus, refreshedAt } = usePortfolioLivePriceStatus();
   const [query, setQuery] = useState("");
   const [broker, setBroker] = useState("all");
   const [assetType, setAssetType] = useState("all");
@@ -93,13 +96,17 @@ export function HoldingsTable({
           ? a.symbol
           : sort === "marketValue"
             ? a.marketValue
-            : (a.unrealizedGain ?? -Infinity);
+            : sort === "dailyChange"
+              ? calculateDailyGainAmount(a.marketValue, a.dailyChange)
+              : (a.unrealizedGain ?? -Infinity);
       const bValue =
         sort === "symbol"
           ? b.symbol
           : sort === "marketValue"
             ? b.marketValue
-            : (b.unrealizedGain ?? -Infinity);
+            : sort === "dailyChange"
+              ? calculateDailyGainAmount(b.marketValue, b.dailyChange)
+              : (b.unrealizedGain ?? -Infinity);
       const comparison =
         typeof aValue === "string" && typeof bValue === "string"
           ? aValue.localeCompare(bValue)
@@ -131,7 +138,7 @@ export function HoldingsTable({
   return (
     <div>
       {!compact && (
-        <div className="grid gap-3 border-b border-border/70 p-4 md:grid-cols-[minmax(220px,1fr)_180px_180px]">
+        <div className="grid gap-3 border-b border-border/70 p-4 md:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_170px_170px_auto]">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -181,6 +188,23 @@ export function HoldingsTable({
               <SelectItem value="Cash">Cash</SelectItem>
             </SelectContent>
           </Select>
+          <div className="flex items-center justify-end gap-2 text-[10px] text-muted-foreground md:col-span-2 xl:col-span-1">
+            <span
+              className={cn(
+                "size-1.5 rounded-full",
+                portfolioStatus === "current"
+                  ? "bg-emerald-400 animate-pulse"
+                  : portfolioStatus === "refreshing"
+                    ? "bg-amber-400 animate-pulse"
+                    : "bg-rose-400",
+              )}
+            />
+            {portfolioStatus === "refreshing"
+              ? "Updating prices…"
+              : portfolioStatus === "current"
+                ? `Prices checked ${refreshedAt ? new Date(refreshedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "now"}`
+                : "Price refresh delayed"}
+          </div>
         </div>
       )}
       <Table>
@@ -196,9 +220,19 @@ export function HoldingsTable({
                 Asset {sortIcon("symbol")}
               </Button>
             </TableHead>
-            <TableHead>Broker</TableHead>
-            <TableHead className="text-right">Quantity</TableHead>
-            <TableHead className="text-right">Avg. cost</TableHead>
+            <TableHead className={cn(compact && "hidden 2xl:table-cell")}>
+              Broker
+            </TableHead>
+            <TableHead
+              className={cn("text-right", compact && "hidden 2xl:table-cell")}
+            >
+              Quantity
+            </TableHead>
+            <TableHead
+              className={cn("text-right", compact && "hidden 2xl:table-cell")}
+            >
+              Avg. cost
+            </TableHead>
             <TableHead className="text-right">Price</TableHead>
             <TableHead className="text-right">
               <Button
@@ -208,6 +242,16 @@ export function HoldingsTable({
                 onClick={() => changeSort("marketValue")}
               >
                 Value {sortIcon("marketValue")}
+              </Button>
+            </TableHead>
+            <TableHead className="text-right">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 px-2 text-xs"
+                onClick={() => changeSort("dailyChange")}
+              >
+                Today {sortIcon("dailyChange")}
               </Button>
             </TableHead>
             <TableHead className="pr-4 text-right">
@@ -228,6 +272,10 @@ export function HoldingsTable({
               holding.averageCost && holding.averageCost > 0
                 ? holding.marketPrice / holding.averageCost - 1
                 : null;
+            const dailyGain = calculateDailyGainAmount(
+              holding.marketValue,
+              holding.dailyChange,
+            );
             return (
               <TableRow key={holding.id}>
                 <TableCell className="pl-4">
@@ -241,7 +289,7 @@ export function HoldingsTable({
                     </div>
                   </div>
                 </TableCell>
-                <TableCell>
+                <TableCell className={cn(compact && "hidden 2xl:table-cell")}>
                   <Badge
                     variant="outline"
                     className="border-border/80 text-[10px] font-normal text-muted-foreground"
@@ -255,21 +303,48 @@ export function HoldingsTable({
                     ) : null}
                   </Badge>
                 </TableCell>
-                <TableCell className="text-right font-mono text-xs tabular-nums">
+                <TableCell
+                  className={cn(
+                    "text-right font-mono text-xs tabular-nums",
+                    compact && "hidden 2xl:table-cell",
+                  )}
+                >
                   {formatQuantity(holding.quantity)}
                 </TableCell>
-                <TableCell className="text-right font-mono text-xs tabular-nums">
+                <TableCell
+                  className={cn(
+                    "text-right font-mono text-xs tabular-nums",
+                    compact && "hidden 2xl:table-cell",
+                  )}
+                >
                   {holding.averageCost === null
                     ? "—"
                     : formatCurrency(holding.averageCost, holding.currency)}
                 </TableCell>
-                <TableCell className="text-right font-mono text-xs tabular-nums">
+                <TableCell
+                  className="text-right font-mono text-xs tabular-nums"
+                  title={`Last quote: ${new Date(holding.lastUpdated).toLocaleString()}`}
+                >
                   {holding.marketPrice > 0
                     ? formatCurrency(holding.marketPrice, holding.currency)
                     : "Unavailable"}
                 </TableCell>
                 <TableCell className="text-right font-mono text-xs font-medium tabular-nums">
                   {formatCurrency(holding.marketValue, holding.currency)}
+                </TableCell>
+                <TableCell
+                  className={cn(
+                    "text-right font-mono text-xs tabular-nums",
+                    dailyGain >= 0 ? "text-emerald-400" : "text-rose-400",
+                  )}
+                >
+                  <p>
+                    {dailyGain > 0 ? "+" : ""}
+                    {formatCurrency(dailyGain, holding.currency)}
+                  </p>
+                  <p className="text-[10px] opacity-80">
+                    {formatPercent(holding.dailyChange)}
+                  </p>
                 </TableCell>
                 <TableCell
                   className={cn(
@@ -296,7 +371,7 @@ export function HoldingsTable({
           {pageRows.length === 0 && (
             <TableRow>
               <TableCell
-                colSpan={7}
+                colSpan={8}
                 className="h-32 text-center text-muted-foreground"
               >
                 No holdings match these filters.

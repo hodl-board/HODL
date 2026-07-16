@@ -84,29 +84,16 @@ export default async function DashboardPage() {
             <CardDescription>
               Combined market value across all accounts
             </CardDescription>
-            <CardAction>
-              <div className="flex rounded-lg bg-muted p-0.5 text-[10px]">
-                <span className="rounded-md px-2 py-1 text-muted-foreground">
-                  1M
-                </span>
-                <span className="rounded-md bg-card px-2 py-1 text-foreground shadow-sm">
-                  6M
-                </span>
-                <span className="rounded-md px-2 py-1 text-muted-foreground">
-                  1Y
-                </span>
-              </div>
-            </CardAction>
           </CardHeader>
           <CardContent>
             <LivePortfolioValue
               holdings={portfolio.holdings}
-              realizedGain={portfolioSummary.realizedGain}
               currency={portfolio.baseCurrency}
             />
             <PerformanceChart
               data={portfolio.history}
               currency={portfolio.baseCurrency}
+              holdings={portfolio.holdings}
             />
           </CardContent>
         </Card>

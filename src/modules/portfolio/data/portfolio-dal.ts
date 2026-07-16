@@ -17,6 +17,11 @@ import type {
 } from "@/modules/portfolio/types";
 import type { BrokerType } from "@prisma/client";
 import { isHoldingVisible } from "@/modules/portfolio/services/holding-visibility";
+import {
+  calculateAverageCost,
+  calculateDailyGainAmount,
+} from "@/modules/portfolio/services/performance";
+import { buildConsolidatedPortfolioHistory } from "@/modules/portfolio/services/portfolio-history";
 
 const colors = [
   "#f59e0b",
@@ -88,39 +93,65 @@ function portfolioAssetType(
 export async function getPortfolioData() {
   const userId = await requireCurrentUserId();
   const db = getDb();
-  const [accounts, transactions, connections, snapshots, preferences, rates] =
-    await Promise.all([
-      db.investmentAccount.findMany({
-        where: { userId, isActive: true },
-        include: {
-          brokerConnection: true,
-          holdings: { include: { asset: true } },
-        },
-        orderBy: { name: "asc" },
-      }),
-      db.transaction.findMany({
-        where: { account: { userId } },
-        include: {
-          asset: true,
-          account: { include: { brokerConnection: true } },
-        },
-        orderBy: { occurredAt: "desc" },
-        take: 500,
-      }),
-      db.brokerConnection.findMany({
-        where: { userId },
-        orderBy: { createdAt: "asc" },
-      }),
-      db.portfolioSnapshot.findMany({
-        where: { userId },
-        orderBy: { capturedAt: "asc" },
-      }),
-      db.user.findUnique({
-        where: { id: userId },
-        select: { baseCurrency: true, hideSmallBalances: true },
-      }),
-      getLatestCurrencyRates(),
-    ]);
+  const [
+    accounts,
+    transactions,
+    performanceTransactions,
+    connections,
+    snapshots,
+    preferences,
+    rates,
+  ] = await Promise.all([
+    db.investmentAccount.findMany({
+      where: { userId, isActive: true },
+      include: {
+        brokerConnection: true,
+        holdings: { include: { asset: true } },
+      },
+      orderBy: { name: "asc" },
+    }),
+    db.transaction.findMany({
+      where: { account: { userId } },
+      include: {
+        asset: true,
+        account: { include: { brokerConnection: true } },
+      },
+      orderBy: { occurredAt: "desc" },
+      take: 500,
+    }),
+    db.transaction.findMany({
+      where: {
+        account: { userId },
+        type: { in: ["BUY", "SELL"] },
+        assetId: { not: null },
+        quantity: { not: null },
+        unitPrice: { not: null },
+      },
+      select: {
+        accountId: true,
+        assetId: true,
+        type: true,
+        quantity: true,
+        unitPrice: true,
+        fee: true,
+        currency: true,
+      },
+      orderBy: [{ occurredAt: "asc" }, { createdAt: "asc" }],
+    }),
+    db.brokerConnection.findMany({
+      where: { userId },
+      orderBy: { createdAt: "asc" },
+    }),
+    db.portfolioSnapshot.findMany({
+      where: { userId },
+      orderBy: { capturedAt: "asc" },
+    }),
+    db.user.findUnique({
+      where: { id: userId },
+      select: { baseCurrency: true, hideSmallBalances: true },
+    }),
+    getLatestCurrencyRates(),
+  ]);
 
   const baseCurrency = preferences?.baseCurrency ?? "USD";
   const convert = (
@@ -129,15 +160,14 @@ export async function getPortfolioData() {
     to: PortfolioHolding["currency"] = baseCurrency,
   ) => convertCurrencyAmount(amount, from, to, rates);
 
-  const holdings: PortfolioHolding[] = accounts.flatMap((account) =>
-    account.holdings
-      .filter((holding) =>
-        isHoldingVisible(
-          convert(Number(holding.marketValue), holding.currency, "USD"),
-          preferences?.hideSmallBalances ?? false,
-        ),
-      )
-      .map((holding) => ({
+  const holdingRows = accounts.flatMap((account) =>
+    account.holdings.map((holding) => ({
+      marketValueUsd: convert(
+        Number(holding.marketValue),
+        holding.currency,
+        "USD",
+      ),
+      holding: {
         id: holding.id,
         symbol: holding.asset.symbol,
         name: holding.asset.name,
@@ -158,8 +188,17 @@ export async function getPortfolioData() {
         account: account.name,
         currency: baseCurrency,
         lastUpdated: holding.sourceUpdatedAt.toISOString(),
-      })),
+      } satisfies PortfolioHolding,
+    })),
   );
+  const holdings = holdingRows
+    .filter((row) =>
+      isHoldingVisible(
+        row.marketValueUsd,
+        preferences?.hideSmallBalances ?? false,
+      ),
+    )
+    .map((row) => row.holding);
 
   const portfolioTransactions: PortfolioTransaction[] = transactions.map(
     (transaction) => ({
@@ -193,15 +232,45 @@ export async function getPortfolioData() {
     (sum, holding) => sum + holding.marketValue,
     0,
   );
-  const dailyGain = holdings.reduce((sum, holding) => {
-    if (holding.dailyChange <= -1) return sum;
-    const previousValue = holding.marketValue / (1 + holding.dailyChange);
-    return sum + holding.marketValue - previousValue;
-  }, 0);
+  const dailyGain = holdings.reduce(
+    (sum, holding) =>
+      sum + calculateDailyGainAmount(holding.marketValue, holding.dailyChange),
+    0,
+  );
   const unrealizedGain = holdings.reduce(
     (sum, holding) => sum + (holding.unrealizedGain ?? 0),
     0,
   );
+  const realizedGroups = new Map<
+    string,
+    (typeof performanceTransactions)[number][]
+  >();
+  for (const transaction of performanceTransactions) {
+    if (!transaction.assetId) continue;
+    const key = `${transaction.accountId}:${transaction.assetId}`;
+    const group = realizedGroups.get(key) ?? [];
+    group.push(transaction);
+    realizedGroups.set(key, group);
+  }
+  let realizedGain = 0;
+  for (const group of realizedGroups.values()) {
+    const first = group[0];
+    if (!first) continue;
+    try {
+      const result = calculateAverageCost(
+        group.map((transaction) => ({
+          type: transaction.type as "BUY" | "SELL",
+          quantity: Number(transaction.quantity),
+          unitPrice: Number(transaction.unitPrice),
+          fee: Number(transaction.fee),
+        })),
+      );
+      realizedGain += convert(result.realizedGain, first.currency);
+    } catch {
+      // Partial broker exports can begin after a position was opened. Exclude
+      // those groups instead of presenting a fabricated realized return.
+    }
+  }
 
   const byAsset = new Map<string, number>();
   const byBroker = new Map<string, number>();
@@ -216,24 +285,13 @@ export async function getPortfolioData() {
     );
   }
 
-  const historyByDate = new Map<string, Map<string, number>>();
-  for (const snapshot of snapshots) {
-    const date = snapshot.capturedAt.toISOString().slice(0, 10);
-    const accountsOnDate = historyByDate.get(date) ?? new Map<string, number>();
-    accountsOnDate.set(
-      snapshot.accountId || "portfolio",
-      convert(Number(snapshot.totalValue), snapshot.currency),
-    );
-    historyByDate.set(date, accountsOnDate);
-  }
-  const history: PortfolioHistoryPoint[] = [...historyByDate.entries()].map(
-    ([date, accountValues]) => ({
-      date: new Intl.DateTimeFormat("en", {
-        month: "short",
-        day: "numeric",
-      }).format(new Date(`${date}T00:00:00.000Z`)),
-      value: [...accountValues.values()].reduce((sum, value) => sum + value, 0),
-    }),
+  const history: PortfolioHistoryPoint[] = buildConsolidatedPortfolioHistory(
+    snapshots.map((snapshot) => ({
+      accountId: snapshot.accountId,
+      capturedAt: snapshot.capturedAt,
+      value: convert(Number(snapshot.totalValue), snapshot.currency),
+    })),
+    totalValue,
   );
   const lastSyncAt =
     connections
@@ -251,7 +309,7 @@ export async function getPortfolioData() {
       totalValue,
       dailyGain,
       unrealizedGain,
-      realizedGain: 0,
+      realizedGain,
     },
     holdings,
     transactions: portfolioTransactions,
@@ -286,6 +344,61 @@ export async function getPortfolioData() {
     })),
     lastSyncAt,
     lastSyncLabel: relativeTime(lastSyncAt),
+  };
+}
+
+export async function getLivePortfolioHoldingPrices() {
+  const userId = await requireCurrentUserId();
+  const db = getDb();
+  const [preferences, holdings, rates] = await Promise.all([
+    db.user.findUnique({
+      where: { id: userId },
+      select: { baseCurrency: true },
+    }),
+    db.holding.findMany({
+      where: { account: { userId, isActive: true } },
+      select: {
+        id: true,
+        marketPrice: true,
+        marketValue: true,
+        unrealizedGain: true,
+        dailyChange: true,
+        currency: true,
+        sourceUpdatedAt: true,
+      },
+    }),
+    getLatestCurrencyRates(),
+  ]);
+  const baseCurrency = preferences?.baseCurrency ?? "USD";
+
+  return {
+    asOf: new Date().toISOString(),
+    holdings: holdings.map((holding) => ({
+      id: holding.id,
+      marketPrice: convertCurrencyAmount(
+        Number(holding.marketPrice),
+        holding.currency,
+        baseCurrency,
+        rates,
+      ),
+      marketValue: convertCurrencyAmount(
+        Number(holding.marketValue),
+        holding.currency,
+        baseCurrency,
+        rates,
+      ),
+      unrealizedGain:
+        holding.unrealizedGain === null
+          ? null
+          : convertCurrencyAmount(
+              Number(holding.unrealizedGain),
+              holding.currency,
+              baseCurrency,
+              rates,
+            ),
+      dailyChange: Number(holding.dailyChange),
+      lastUpdated: holding.sourceUpdatedAt.toISOString(),
+    })),
   };
 }
 

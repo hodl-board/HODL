@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { syncCurrentUserBinance } from "@/modules/broker-connections/actions";
 import {
   ONLINE_SYNC_INTERVAL_MS,
@@ -10,6 +11,7 @@ import {
   readOnlineSyncStorage,
   writeOnlineSyncStorage,
 } from "@/modules/broker-connections/online-sync-storage";
+import { announcePortfolioPricesUpdated } from "@/modules/market-prices/portfolio-live-events";
 
 interface BinanceOnlineSyncProps {
   userId: string;
@@ -20,6 +22,7 @@ export function BinanceOnlineSync({
   userId,
   loginSessionId,
 }: BinanceOnlineSyncProps) {
+  const router = useRouter();
   useEffect(() => {
     const loginKey = `hodl:binance:last-login-session:${userId}`;
     const requestKey = `hodl:binance:last-online-sync:${userId}`;
@@ -57,6 +60,8 @@ export function BinanceOnlineSync({
 
       try {
         await syncCurrentUserBinance();
+        announcePortfolioPricesUpdated();
+        router.refresh();
       } finally {
         if (!disposed) requestInFlight = false;
       }
@@ -83,7 +88,7 @@ export function BinanceOnlineSync({
       );
       window.removeEventListener("online", handleAvailabilityChange);
     };
-  }, [loginSessionId, userId]);
+  }, [loginSessionId, router, userId]);
 
   return null;
 }
