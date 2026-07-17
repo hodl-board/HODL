@@ -21,6 +21,7 @@ export const zhMessages: Record<string, string> = {
   "User profile": "账户菜单",
   "HODL Investor": "HODL 投资者",
   "Google account": "Google 账户",
+  "HODL account": "HODL 账户",
   "Sign out": "退出登录",
   "Your wealth, one clear view": "财富全景，一目了然",
   "Every investment.": "所有投资，",
@@ -30,6 +31,28 @@ export const zhMessages: Record<string, string> = {
   "Read-only access": "只读连接",
   "Encrypted credentials": "凭据加密保护",
   "Sign in to HODL": "登录 HODL",
+  "Sign in with your password, a secure email link, or your verified Google account.":
+    "可使用密码、邮箱免密链接或已验证的 Google 账户登录。",
+  Password: "密码",
+  "Email link": "邮箱链接",
+  "Sign in with password": "使用密码登录",
+  "Keep me signed in for 30 days": "30 天内保持登录",
+  "Use only on a private device. Without this option, the session lasts 12 hours after your latest activity.":
+    "仅建议在私人设备上勾选；未勾选时，登录会在最后一次使用后的 12 小时失效。",
+  "New to HODL?": "第一次使用 HODL？",
+  "Create an account": "注册账户",
+  "Create your HODL account": "创建 HODL 账户",
+  "Set a password now, then verify your email with the one-time link we send you.":
+    "先设置登录密码，再通过我们发送的一次性链接验证邮箱。",
+  "Confirm password": "确认密码",
+  "Use at least 12 characters. A password manager is recommended.":
+    "密码至少需要 12 个字符，建议使用密码管理器生成并保存。",
+  "This applies after you verify your email and finish signing in.":
+    "验证邮箱并完成登录后，此设置才会生效。",
+  "Creating account...": "正在创建账户…",
+  "Create account": "创建账户",
+  "Already have an account?": "已经有账户？",
+  "Sign in": "登录",
   "Use a secure email link or your verified Google account. Your profile is created automatically the first time.":
     "使用邮箱免密链接或 Google 账户安全登录，首次登录会自动创建账户。",
   "or continue with": "或者",
@@ -37,6 +60,8 @@ export const zhMessages: Record<string, string> = {
   "Explore the demo account": "体验演示账户",
   "Email links are single-use. Google shares only your verified email, name, and profile image—never Gmail or Drive access.":
     "邮箱链接仅可使用一次。Google 只会提供已验证的邮箱、姓名和头像，不会开放 Gmail 或 Drive 权限。",
+  "Email links are single-use. Passwords are protected with a memory-hard hash. Google never grants HODL access to Gmail or Drive.":
+    "邮箱链接仅可使用一次；密码会经过高强度单向哈希保护；Google 不会向 HODL 开放 Gmail 或 Drive 权限。",
   "Email sign-in setup is required before email registration can begin.":
     "启用邮箱注册前，需要先完成邮箱登录配置。",
   "Google OAuth setup is required before registration can begin.":
@@ -86,8 +111,20 @@ export const zhMessages: Record<string, string> = {
   Name: "姓名",
   Email: "邮箱",
   "Managed by your Google account.": "由您的 Google 账户管理。",
+  "Used for password, email-link, and Google sign-in.":
+    "密码、邮箱链接和 Google 登录都会使用此邮箱。",
   "Sessions and stored connection credentials.":
     "管理登录安全和已保存的连接凭据。",
+  "Add a password": "添加密码",
+  "Change password": "修改密码",
+  "Add password": "添加密码",
+  "Use your current password to choose a new one.":
+    "输入当前密码后，即可设置新密码。",
+  "Add password sign-in to an account originally created with Google or an email link.":
+    "为原先通过 Google 或邮箱链接创建的账户添加密码登录。",
+  "Current password": "当前密码",
+  "New password": "新密码",
+  "Confirm new password": "再次输入新密码",
   "Broker secrets use AES-256-GCM authenticated encryption. They are only decrypted inside server-side adapter calls.":
     "券商密钥采用 AES-256-GCM 加密，只会在服务端请求券商接口时短暂解密。",
   "Every position, across every connected account.":
@@ -400,6 +437,8 @@ export const zhMessages: Record<string, string> = {
   "Authenticator MFA": "验证器两步验证",
   "Require a time-based code after email or Google sign-in.":
     "使用邮箱或 Google 登录后，再通过验证器确认身份。",
+  "Require a time-based code after password, email-link, or Google sign-in.":
+    "使用密码、邮箱链接或 Google 登录后，再通过验证器确认身份。",
   Enabled: "已启用",
   "Not enabled": "未启用",
   Active: "有效",
@@ -409,6 +448,8 @@ export const zhMessages: Record<string, string> = {
   "Disable MFA": "关闭两步验证",
   "Scan a QR code or manually import a setup key. HODL will require a fresh 6-digit code after every new Google login session.":
     "使用验证器扫描二维码，或手动输入设置密钥。以后在新设备或新会话登录时，需要额外输入 6 位验证码。",
+  "Scan a QR code or manually import a setup key. HODL will require a fresh 6-digit code after every new login session.":
+    "使用验证器扫描二维码，或手动输入设置密钥。以后每次新登录会话都需要额外输入 6 位验证码。",
   "Set up MFA": "开启两步验证",
   "Matching users": "匹配用户",
   "Verified email": "已验证邮箱",
@@ -452,6 +493,35 @@ export const zhMessages: Record<string, string> = {
   "Logs appear after the next external API request.":
     "下一次外部 API 请求后会显示日志。",
   "Enter a valid email address.": "请输入有效的邮箱地址。",
+  "Email address is too long.": "邮箱地址过长。",
+  "Enter your name.": "请输入姓名。",
+  "Name must be 80 characters or fewer.": "姓名不能超过 80 个字符。",
+  "No account uses this email yet. Create an account first.":
+    "这个邮箱还没有 HODL 账户，请先完成注册。",
+  "Enter a valid email address and password.": "请输入有效的邮箱和密码。",
+  "Signing in...": "正在登录…",
+  "Too many sign-in attempts. Wait 15 minutes and try again.":
+    "登录尝试次数过多，请等待 15 分钟后再试。",
+  "Email or password is incorrect, or the email is not verified.":
+    "邮箱或密码不正确，或者该邮箱尚未完成验证。",
+  "Check the highlighted registration details.": "请检查标出的注册信息。",
+  "Passwords do not match.": "两次输入的密码不一致。",
+  "Use at least 12 characters.": "密码至少需要 12 个字符。",
+  "Password must be 128 characters or fewer.": "密码不能超过 128 个字符。",
+  "Email registration is not configured on this server yet.":
+    "服务器尚未完成邮箱注册配置。",
+  "Account created. Check your email to verify it and finish signing in.":
+    "账户已创建。请查收邮件，验证邮箱后即可完成登录。",
+  "An account with this email already exists. Sign in instead; existing users can add a password in Settings.":
+    "这个邮箱已经注册。请先登录；已有用户可以在“设置”中添加密码。",
+  "Account registration could not be completed. Please try again.":
+    "暂时无法完成注册，请稍后重试。",
+  "Check the highlighted password details.": "请检查标出的密码信息。",
+  "Current password is incorrect.": "当前密码不正确。",
+  "Password changed successfully.": "密码已更新。",
+  "Password added successfully.": "密码已添加。",
+  "Password could not be saved. Please try again.":
+    "暂时无法保存密码，请稍后重试。",
   "Email sign-in is not configured on this server yet.":
     "邮箱登录暂不可用，请联系管理员。",
   "We could not send a sign-in link. Wait a minute and try again.":

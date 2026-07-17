@@ -2,13 +2,14 @@
 
 HODL 是一个可自行部署的个人投资组合管理面板，用于统一查看 Binance、OKX、Coinbase、Charles Schwab 和 Firstrade 账户中的资产。首个版本有意采用只读模式：系统会标准化持仓与交易数据，将资产价值换算为用户选择的基础货币，并计算投资组合表现，但不会执行任何交易。
 
-本仓库包含可运行的应用：数据库驱动的投资组合仪表盘、标准化 PostgreSQL 数据结构、邮箱免密与 Google 登录、真实只读 Binance、OKX 和 Coinbase 接口、Schwab 与 Firstrade CSV 导入、实时行情、财务计算服务、Docker 部署配置和单元测试。
+本仓库包含可运行的应用：数据库驱动的投资组合仪表盘、标准化 PostgreSQL 数据结构、密码、邮箱免密链接与 Google 登录、真实只读 Binance、OKX 和 Coinbase 接口、Schwab 与 Firstrade CSV 导入、实时行情、财务计算服务、Docker 部署配置和单元测试。
 
 英文文档请参阅 [README.md](./README.md)。
 
 ## 已实现内容
 
 - Next.js 16 App Router、React 19、严格模式 TypeScript、Tailwind CSS 4 和 shadcn/ui
+- 在根布局中全局启用 Vercel Web Analytics 和 Speed Insights
 - 响应式投资组合仪表盘，包括汇总指标、历史走势图、资产配置图、持仓、近期交易、连接健康状态和最后同步时间
 - 支持搜索、排序、筛选和分页的持仓表格
 - 登录、仪表盘、持仓、交易、账户、连接、设置和管理后台页面
@@ -20,8 +21,10 @@ HODL 是一个可自行部署的个人投资组合管理面板，用于统一查
 - Schwab OAuth 授权码流程、CSRF state 校验、Token 加密存储，以及用于账户同步的统一 `BrokerAdapter` 框架
 - 可替换的汇率提供商和市场数据提供商接口
 - 用于加密券商 API Key 和 OAuth Token 的 AES-256-GCM 工具
-- Auth.js Google OAuth 登录、首次登录自动创建用户、用户与 Google 账号关系持久化、Google 邮箱验证、无状态会话、CSRF 防护、Proxy 路由预检查，以及受保护布局中的第二层会话校验
-- 可选的 TOTP 双因素认证：支持扫码、手动导入密钥、30 秒动态码、单次恢复码、失败锁定，以及与每次 Google 登录会话绑定的 MFA 验证 Cookie
+- Auth.js 密码注册、一次性邮箱链接和 Google OAuth 登录；支持 Google 首次登录自动创建用户、用户与登录方式持久化、邮箱验证、无状态会话、CSRF 防护、Proxy 路由预检查，以及受保护布局中的第二层会话校验
+- 每次登录可单独选择会话时长：默认在最后一次使用后 12 小时失效；勾选“30 天内保持登录”后，密码、邮箱链接和 Google 登录都会使用 30 天滚动会话
+- 密码采用带随机盐且可升级版本的 `scrypt` 单向哈希；未验证邮箱不能使用密码登录；连续失败会触发数据库级限流；原先通过 Google 或邮箱链接创建的用户可以在“设置 → 安全”中补设密码
+- 可选的 TOTP 双因素认证：支持扫码、手动导入密钥、30 秒动态码、单次恢复码、失败锁定，以及与每次登录会话绑定的 MFA 验证 Cookie
 - 通用 CSV 持仓校验、逐行错误信息、SHA-256 文件指纹和交易指纹
 - 明确的数据保留选项：断开 API 时可选择保留历史记录，或永久删除该连接同步的账户、持仓、交易和资产历史；Firstrade 与 Schwab 的 CSV 导入数据也可以单独删除，并受 MFA 保护
 - 应用与 PostgreSQL 的 Docker Compose 服务配置
@@ -90,9 +93,11 @@ Prisma 和环境变量解析采用延迟初始化。Next.js 在构建过程中�
    npm run dev
    ```
 
-打开 `http://localhost:3000`，点击 **Continue with Google**。首次成功登录时，
-HODL 会在 PostgreSQL 中自动创建真实用户；以后使用同一个 Google 账号即可
-登录原账户，不需要再填写注册表单。
+打开 `http://localhost:3000`。新邮箱用户点击 **Create an account**，设置至少
+12 个字符的密码，并通过一次性邮件链接验证邮箱；完成验证前不能使用密码登录。
+已有用户可以使用密码、一次性邮箱链接或 Google 登录。Google 用户首次登录时仍会
+自动创建账户；在密码功能上线前已经注册的用户，可以在 **Settings → Security**
+中补设密码。
 
 ### 启用 MFA 双因素认证
 
@@ -102,7 +107,7 @@ HODL 会在 PostgreSQL 中自动创建真实用户；以后使用同一个 Googl
 3. 输入应用生成的 6 位动态码完成启用，然后立即保存页面显示的 10 个单次
    恢复码。恢复码只显示一次，并且每个只能使用一次。
 
-启用后，每个新的 Google 登录会话都需要再完成一次 MFA 验证。动态码采用
+启用后，无论使用密码、邮箱链接还是 Google，每个新的登录会话都需要再完成一次 MFA 验证。动态码采用
 30 秒周期，只接受当前或相邻一个时间窗口；同一个动态码不能重复使用。连续
 失败 5 次会锁定 15 分钟。TOTP 密钥使用 `ENCRYPTION_KEY` 加密后保存，恢复码
 只保存 SHA-256 摘要。
@@ -228,14 +233,16 @@ npx prisma validate
 - Coinbase 连接必须只开启 View，并关闭 Trade 与 Transfer 权限。
 - Schwab Access Token 和 Refresh Token 使用相同的加密凭证封装，并且只允许在服务端刷新。
 - Auth.js 提供带签名的 HTTP-only、SameSite Cookie 和请求伪造防护。生产流量必须使用 HTTPS，以确保 Cookie 启用 Secure 属性。
-- 只有 Google 确认邮箱已验证时才允许登录。HODL 会保存 Google 账号关联、邮箱、显示名称和头像，但不会保存 Google Access Token、Refresh Token 或 ID Token，因为本应用不需要访问 Gmail、Drive 或其他 Google 服务。
-- 用户启用 MFA 后，Google 身份验证只是第一步；受保护页面和服务端数据操作还会检查绑定到当前登录会话的 MFA 签名 Cookie。MFA Cookie 不能跨用户或跨登录会话复用。
+- 密码采用 Node.js `scrypt` 和独立随机盐进行单向哈希，明文密码不会保存或写入日志。密码登录失败次数会按邮箱和客户端 IP 的私有 HMAC 摘要进行限制，限流表不会保存原始邮箱或 IP。
+- Web 端 Auth.js Cookie 仅属于浏览器会话实现。密码校验、会话时长策略与 MFA 已拆分为独立服务，未来 iOS 可以在版本化移动端 API 后复用同一套规则。原生应用应使用短期 Access Token 和可轮换 Refresh Token，不应解析或复用浏览器 Cookie。
+- 密码账户必须先通过一次性邮件链接验证邮箱；Google 登录也只接受 Google 已确认的邮箱。HODL 会保存 Google 账号关联、邮箱、显示名称和头像，但不会保存 Google Access Token、Refresh Token 或 ID Token，因为本应用不需要访问 Gmail、Drive 或其他 Google 服务。
+- 用户启用 MFA 后，密码、邮箱链接或 Google 身份验证都只是第一步；受保护页面和服务端数据操作还会检查绑定到当前登录会话的 MFA 签名 Cookie。MFA Cookie 不能跨用户或跨登录会话复用，其有效期会与本次选择的 12 小时或 30 天会话保持一致。
 - Proxy 只负责快速的乐观式路由预检查。受保护布局以及未来所有数据访问和修改函数都必须独立校验会话及数据所有权。
 - 断开连接和删除导入数据等破坏性操作必须经过明确确认；启用 MFA 后还要提供新的动态码或恢复码，并写入去除敏感信息的审计记录。删除范围严格限定在所选券商连接，不会影响其他券商中代码相同的持仓。
 - 敏感 Route Handler 启用前，必须使用 Zod 校验请求体，并同时配置应用层和反向代理层的限流。
 - 不得记录登录凭证、OAuth 或券商接口的请求体。加密工具和适配器不会提供包含密钥的调试输出。
 
-Google 登录账户的找回和多因素认证由 Google 负责。生产部署时，应把 OAuth 同意屏幕、授权来源和重定向 URI 严格限制在部署方控制的域名内。
+密码用户仍可通过邮箱所有权或 Google 登录找回账户。HODL 的 TOTP MFA 会在密码、邮箱链接或 Google 登录之后统一生效，删除数据等敏感操作仍需新的验证码。生产部署时，应把 Google OAuth 同意屏幕、授权来源和重定向 URI 严格限制在部署方控制的域名内。
 
 ## 同步设计
 

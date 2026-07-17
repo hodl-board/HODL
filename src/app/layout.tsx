@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { I18nProvider } from "@/i18n/context";
 import { getLocale } from "@/i18n/server";
@@ -53,6 +55,8 @@ export default async function RootLayout({
         <Script id="hodl-theme" strategy="beforeInteractive">
           {themeInitializationScript}
         </Script>
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

@@ -123,7 +123,11 @@ export default async function AdminUsersPage({
             {data.users.length ? (
               data.users.map((user) => {
                 const providers = Array.from(
-                  new Set(user.authAccounts.map(({ provider }) => provider)),
+                  new Set([
+                    "resend",
+                    ...(user.passwordHash ? ["password"] : []),
+                    ...user.authAccounts.map(({ provider }) => provider),
+                  ]),
                 );
                 return (
                   <TableRow key={user.id}>
@@ -142,15 +146,15 @@ export default async function AdminUsersPage({
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
-                        {providers.length ? (
-                          providers.map((provider) => (
-                            <Badge key={provider} variant="outline">
-                              {provider === "google" ? "Google" : provider}
-                            </Badge>
-                          ))
-                        ) : (
-                          <Badge variant="outline">Email</Badge>
-                        )}
+                        {providers.map((provider) => (
+                          <Badge key={provider} variant="outline">
+                            {provider === "google"
+                              ? "Google"
+                              : provider === "password"
+                                ? t("Password")
+                                : t("Email link")}
+                          </Badge>
+                        ))}
                       </div>
                     </TableCell>
                     <TableCell>

@@ -110,10 +110,13 @@ export async function confirmMfaEnrollmentAction(
       };
     }
     const session = await requireAuthenticatedSession();
-    await markMfaSessionVerified({
-      userId,
-      loginSessionId: session.loginSessionId,
-    });
+    await markMfaSessionVerified(
+      {
+        userId,
+        loginSessionId: session.loginSessionId,
+      },
+      session.sessionMaxAgeSeconds,
+    );
     revalidatePath("/settings");
     return {
       status: "enabled",
@@ -172,10 +175,13 @@ export async function verifyMfaChallengeAction(
     if (!result.ok) {
       return { status: "error", message: verificationMessage(result) };
     }
-    await markMfaSessionVerified({
-      userId: session.user.id,
-      loginSessionId: session.loginSessionId,
-    });
+    await markMfaSessionVerified(
+      {
+        userId: session.user.id,
+        loginSessionId: session.loginSessionId,
+      },
+      session.sessionMaxAgeSeconds,
+    );
     if (formData.get("trustDevice") === "on") {
       const user = await getDb().user.findUnique({
         where: { id: session.user.id },

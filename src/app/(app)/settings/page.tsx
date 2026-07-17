@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { PortfolioPreferencesForm } from "@/components/settings/portfolio-preferences-form";
 import { MfaSettingsCard } from "@/components/settings/mfa-settings-card";
+import { PasswordSettingsCard } from "@/components/settings/password-settings-card";
 import {
   Card,
   CardContent,
@@ -24,7 +25,11 @@ export default async function SettingsPage() {
           getMfaSettings(session.user.id),
           getDb().user.findUnique({
             where: { id: session.user.id },
-            select: { baseCurrency: true, hideSmallBalances: true },
+            select: {
+              baseCurrency: true,
+              hideSmallBalances: true,
+              passwordHash: true,
+            },
           }),
         ])
       : Promise.resolve([
@@ -88,7 +93,7 @@ export default async function SettingsPage() {
                   readOnly
                 />
                 <p className="text-[11px] text-muted-foreground">
-                  {t("Managed by your Google account.")}
+                  {t("Used for password, email-link, and Google sign-in.")}
                 </p>
               </div>
             </CardContent>
@@ -109,6 +114,9 @@ export default async function SettingsPage() {
                 : null
             }
             unusedRecoveryCodes={mfa.unusedRecoveryCodes}
+          />
+          <PasswordSettingsCard
+            hasPassword={Boolean(preferences?.passwordHash)}
           />
           <Card className="mt-4 border-0 bg-card/75 shadow-none">
             <CardHeader>

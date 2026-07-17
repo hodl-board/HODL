@@ -38,6 +38,7 @@ export async function getAdminUsers({ page, search }: AdminPageInput) {
         name: true,
         email: true,
         emailVerified: true,
+        passwordHash: true,
         mfaEnabledAt: true,
         createdAt: true,
         authAccounts: { select: { provider: true } },

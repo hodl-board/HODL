@@ -6,9 +6,9 @@ import {
   createMfaSessionToken,
   verifyMfaSessionToken,
 } from "@/modules/auth/services/mfa-session-token";
+import { normalizeSessionMaxAge } from "@/modules/auth/services/session-duration";
 
 const MFA_COOKIE_NAME = "hodl-mfa";
-const MFA_SESSION_MAX_AGE_SECONDS = 12 * 60 * 60;
 
 interface MfaSessionIdentity {
   userId: string;
@@ -24,8 +24,10 @@ export async function isMfaSessionVerified(
 
 export async function markMfaSessionVerified(
   identity: MfaSessionIdentity,
+  sessionMaxAgeSeconds?: number,
 ): Promise<void> {
-  const expiresAt = Date.now() + MFA_SESSION_MAX_AGE_SECONDS * 1000;
+  const maxAge = normalizeSessionMaxAge(sessionMaxAgeSeconds);
+  const expiresAt = Date.now() + maxAge * 1000;
   const token = createMfaSessionToken(
     { ...identity, expiresAt },
     getServerEnv().AUTH_SECRET,
@@ -35,7 +37,7 @@ export async function markMfaSessionVerified(
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: MFA_SESSION_MAX_AGE_SECONDS,
+    maxAge,
   });
 }
 

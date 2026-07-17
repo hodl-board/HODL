@@ -212,7 +212,9 @@ export function MfaSettingsCard({
         <div>
           <CardTitle>{t("Authenticator MFA")}</CardTitle>
           <CardDescription className="mt-1">
-            {t("Require a time-based code after email or Google sign-in.")}
+            {t(
+              "Require a time-based code after password, email-link, or Google sign-in.",
+            )}
           </CardDescription>
         </div>
         <Badge
@@ -290,7 +292,7 @@ export function MfaSettingsCard({
           <div className="space-y-4">
             <p className="max-w-xl text-sm leading-6 text-muted-foreground">
               {t(
-                "Scan a QR code or manually import a setup key. HODL will require a fresh 6-digit code after every new Google login session.",
+                "Scan a QR code or manually import a setup key. HODL will require a fresh 6-digit code after every new login session.",
               )}
             </p>
             <form action={startAction}>

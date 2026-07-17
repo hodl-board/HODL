@@ -154,6 +154,17 @@ model EmailSignInRequest {
   @@index([ipHash, createdAt])
 }
 
+model PasswordSignInAttempt {
+  id         String   @id @default(cuid())
+  emailHash  String
+  ipHash     String?
+  successful Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([emailHash, successful, createdAt])
+  @@index([ipHash, successful, createdAt])
+}
+
 model BrokerConnection {
   id                   String              @id @default(cuid())
   userId               String

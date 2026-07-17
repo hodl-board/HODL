@@ -1,4 +1,6 @@
 import NextAuth from "next-auth";
+import { CredentialsSignin } from "next-auth";
+import { decode as decodeJwt, encode as encodeJwt } from "next-auth/jwt";
 import Google from "next-auth/providers/google";
 import Resend from "next-auth/providers/resend";
 import Credentials from "next-auth/providers/credentials";
@@ -12,11 +14,34 @@ import {
 } from "@/modules/auth/services/demo-account";
 import { sendEmailSignInLink } from "@/modules/email/services/email-sign-in-link";
 import { sendWelcomeEmail } from "@/modules/email/services/welcome-email";
+import { authenticatePasswordCredentials } from "@/modules/auth/services/password-authentication";
+import { PasswordSignInRateLimitError } from "@/modules/auth/services/password-sign-in-rate-limit";
+import { consumeLoginSessionMaxAge } from "@/modules/auth/services/login-session-preference";
+import {
+  normalizeSessionMaxAge,
+  REMEMBERED_SESSION_MAX_AGE_SECONDS,
+} from "@/modules/auth/services/session-duration";
+
+class PasswordRateLimitedError extends CredentialsSignin {
+  code = "rate_limited";
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(getLazyDb()),
   trustHost: true,
-  session: { strategy: "jwt", maxAge: 60 * 60 * 12 },
+  session: {
+    strategy: "jwt",
+    maxAge: REMEMBERED_SESSION_MAX_AGE_SECONDS,
+  },
+  jwt: {
+    async encode(params) {
+      return encodeJwt({
+        ...params,
+        maxAge: normalizeSessionMaxAge(params.token?.sessionMaxAgeSeconds),
+      });
+    },
+    decode: decodeJwt,
+  },
   pages: {
     signIn: "/login",
     error: "/login",
@@ -60,6 +85,25 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         });
       },
     }),
+    Credentials({
+      id: "password",
+      name: "Email and password",
+      credentials: {
+        email: { type: "email" },
+        password: { type: "password" },
+        remember: { type: "text" },
+      },
+      async authorize(credentials, request) {
+        try {
+          return await authenticatePasswordCredentials(credentials, request);
+        } catch (error) {
+          if (error instanceof PasswordSignInRateLimitError) {
+            throw new PasswordRateLimitedError();
+          }
+          throw error;
+        }
+      },
+    }),
     ...(isDemoAccountEnabled()
       ? [
           Credentials({
@@ -76,7 +120,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       : []),
   ],
   callbacks: {
-    async signIn({ account, profile }) {
+    async signIn({ account, profile, user }) {
       if (account?.provider === "google") {
         return (
           profile?.email_verified === true && typeof profile.email === "string"
@@ -85,7 +129,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (account?.provider === "demo") {
         return isDemoAccountEnabled();
       }
-      return account?.provider === "resend";
+      if (account?.provider === "resend") {
+        if (!user.email) return false;
+        return Boolean(
+          await getDb().user.findUnique({
+            where: { email: user.email.trim().toLowerCase() },
+            select: { id: true },
+          }),
+        );
+      }
+      return account?.provider === "password";
     },
     authorized({ auth: session, request }) {
       const isApplicationRoute = [
@@ -100,8 +153,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       ].some((path) => request.nextUrl.pathname.startsWith(path));
       return isApplicationRoute ? Boolean(session?.user) : true;
     },
-    jwt({ token, user }) {
+    async jwt({ token, user }) {
       if (user?.id) token.sub = user.id;
+      if (user?.id) {
+        const preferredSessionMaxAge = await consumeLoginSessionMaxAge();
+        token.sessionMaxAgeSeconds = normalizeSessionMaxAge(
+          user.sessionMaxAgeSeconds ?? preferredSessionMaxAge,
+        );
+      } else {
+        token.sessionMaxAgeSeconds = normalizeSessionMaxAge(
+          token.sessionMaxAgeSeconds,
+        );
+      }
       token.loginSessionId = resolveLoginSessionId({
         current: token.loginSessionId,
         isNewSignIn: Boolean(user?.id),
@@ -117,6 +180,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         issuedAt: token.iat,
         subject: token.sub,
       });
+      session.sessionMaxAgeSeconds = normalizeSessionMaxAge(
+        token.sessionMaxAgeSeconds,
+      );
       return session;
     },
   },

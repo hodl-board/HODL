@@ -12,9 +12,11 @@ import { useI18n } from "@/i18n/context";
 export function EmailSignInForm({
   callbackUrl,
   disabled,
+  remember,
 }: {
   callbackUrl: string;
   disabled: boolean;
+  remember: boolean;
 }) {
   const [state, action, pending] = useActionState(
     requestEmailSignInLink,
@@ -25,6 +27,7 @@ export function EmailSignInForm({
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="callbackUrl" value={callbackUrl} />
+      <input type="hidden" name="remember" value={String(remember)} />
       <div className="grid gap-2">
         <Label htmlFor="email">{t("Email address")}</Label>
         <Input

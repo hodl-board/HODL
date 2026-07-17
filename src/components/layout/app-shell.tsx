@@ -94,7 +94,7 @@ export async function AppShell({
                 {user.name || t("HODL Investor")}
               </p>
               <p className="truncate text-[11px] text-muted-foreground">
-                {user.email || t("Google account")}
+                {user.email || t("HODL account")}
               </p>
             </div>
             <form action={signOutCurrentUser}>

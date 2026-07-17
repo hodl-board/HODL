@@ -2,11 +2,12 @@
 
 HODL is a self-hosted personal investment portfolio dashboard that unifies Binance, OKX, Coinbase, Charles Schwab, and Firstrade accounts. The first release is intentionally read-only: it normalizes holdings and transactions, converts them into a selected base currency, and calculates portfolio performance without placing trades.
 
-This repository contains a runnable application foundation: a database-backed dashboard, a normalized PostgreSQL schema, passwordless email and Google sign-in, real read-only Binance, OKX, and Coinbase integrations, Schwab and Firstrade CSV imports, live market prices, financial calculation services, Docker deployment files, and unit tests.
+This repository contains a runnable application foundation: a database-backed dashboard, a normalized PostgreSQL schema, password, passwordless email-link, and Google sign-in, real read-only Binance, OKX, and Coinbase integrations, Schwab and Firstrade CSV imports, live market prices, financial calculation services, Docker deployment files, and unit tests.
 
 ## What is included
 
 - Next.js 16 App Router, React 19, strict TypeScript, Tailwind CSS 4, and shadcn/ui
+- Vercel Web Analytics and Speed Insights enabled globally from the root layout
 - Responsive dashboard with summary metrics, history chart, allocation charts, holdings, recent transactions, connection health, and last-sync status
 - Searchable, sortable, filterable, paginated holdings table
 - Pages for login, dashboard, holdings, transactions, accounts, connections, settings, and administration
@@ -18,7 +19,9 @@ This repository contains a runnable application foundation: a database-backed da
 - Schwab OAuth authorization-code flow with CSRF state validation and encrypted token persistence, plus a shared `BrokerAdapter` scaffold for account synchronization
 - Replaceable currency-rate and market-data provider contracts
 - AES-256-GCM helpers for broker API keys and OAuth tokens
-- Auth.js Google OAuth with automatic first-login registration, persisted user/account records, stateless sessions, verified-email enforcement, CSRF protection, optimistic route checks in Proxy, and a second session check in the protected layout
+- Auth.js authentication with password registration, verified one-time email links, Google OAuth, automatic Google first-login registration, persisted user/account records, stateless sessions, CSRF protection, optimistic route checks in Proxy, and a second session check in the protected layout
+- Per-login session duration: 12 rolling hours by default or 30 rolling days when the user explicitly selects **Keep me signed in**; the preference applies consistently to password, email-link, and Google sign-in
+- Passwords protected with versioned `scrypt` hashes, verified-email enforcement, database-backed failed-attempt rate limiting, generic credential errors, and an authenticated Settings flow for existing passwordless users to add a password
 - Generic CSV holding validation, row-level errors, SHA-256 file fingerprints, and transaction fingerprinting
 - Explicit data-retention controls: API credentials can be disconnected while retaining history or while permanently deleting that connection's synchronized data; Firstrade and Schwab CSV data can be deleted independently with MFA protection
 - Docker Compose services for the application and PostgreSQL
@@ -88,9 +91,12 @@ Requirements: Node.js 22+, npm, and PostgreSQL 15+ (or Docker).
    npm run dev
    ```
 
-Open `http://localhost:3000`. Choose **Continue with Google**. On the first
-successful login HODL creates a real user record automatically; later logins
-reuse that account.
+Open `http://localhost:3000`. New email users choose **Create an account**, set
+a password of at least 12 characters, and verify the one-time email link before
+password sign-in is allowed. Existing users can sign in with a password, a
+single-use email link, or Google. Google can still create an account on the
+first verified login. Users whose account predates password support can add one
+under **Settings → Security**.
 
 ### Connect Binance Spot
 
@@ -213,13 +219,15 @@ These calculations are portfolio analytics, not tax advice.
 - Coinbase connections must use View-only keys with Trade and Transfer disabled.
 - Schwab access and refresh tokens share the encrypted credential envelope and are refreshed only on the server.
 - Auth.js provides signed, HTTP-only, SameSite cookies and request forgery protection. Production traffic must use HTTPS so cookies are Secure.
+- Password hashes use Node.js `scrypt` with a unique random salt. Plaintext passwords are never stored or logged. Repeated failed password attempts are limited by private HMACs of the normalized email and client IP; the raw values are not written to the rate-limit table.
+- The web session cookie remains an Auth.js implementation detail. Password verification, session-duration policy, and MFA are separated into server services so a future iOS client can reuse the same authentication rules behind a versioned mobile API. A native app should receive its own short-lived access token and rotated refresh token; it should not parse or reuse the browser cookie.
 - Google sign-in is accepted only when Google reports a verified email address. HODL stores the Google account link, email, display name, and profile image, but deliberately does not persist Google access, refresh, or ID tokens because it does not need access to Google services.
 - Proxy only performs a fast optimistic redirect. Protected layouts and every future data-access or mutation function must independently verify the session and ownership.
 - Destructive connection and imported-data actions require an explicit confirmation, a fresh MFA or recovery code when MFA is enabled, and a redacted audit event. Deletion is scoped to the selected broker connection so matching symbols held at other brokers are untouched.
 - Sensitive route handlers must validate request bodies with Zod and use both application-level and reverse-proxy rate limiting before being enabled.
 - Do not log request bodies from credential, OAuth, or broker endpoints. The encryption helpers and adapters intentionally expose no debug representation of secrets.
 
-Google controls sign-in recovery and MFA for Google-authenticated accounts. Production deployments should restrict the OAuth consent screen and authorized origins/redirect URIs to domains controlled by the operator.
+Email possession and Google remain independent recovery paths for password users. HODL's TOTP MFA applies after password, email-link, or Google sign-in; destructive actions still require a fresh code. Production deployments should restrict the Google OAuth consent screen and authorized origins/redirect URIs to domains controlled by the operator.
 
 ## Synchronization design
 

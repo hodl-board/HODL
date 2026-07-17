@@ -1,13 +1,10 @@
 import { LockKeyhole, ShieldCheck, Sparkles } from "lucide-react";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { EmailSignInForm } from "@/components/auth/email-sign-in-form";
-import { GoogleMark } from "@/components/auth/google-mark";
+import { SignInMethods } from "@/components/auth/sign-in-methods";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import {
   Card,
   CardContent,
@@ -15,7 +12,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { signInToDemo, signInWithGoogle } from "@/modules/auth/actions";
 import { isDemoAccountEnabled } from "@/modules/auth/services/demo-account";
 import { isEmailSignInConfigured } from "@/modules/auth/services/email-sign-in-config";
 import { isGoogleOAuthConfigured } from "@/modules/auth/services/google-oauth";
@@ -95,7 +91,7 @@ export default async function LoginPage({
             </div>
             <CardDescription>
               {t(
-                "Use a secure email link or your verified Google account. Your profile is created automatically the first time.",
+                "Sign in with your password, a secure email link, or your verified Google account.",
               )}
             </CardDescription>
           </CardHeader>
@@ -108,43 +104,15 @@ export default async function LoginPage({
                 {errorMessage}
               </p>
             )}
-            <EmailSignInForm
+            <SignInMethods
               callbackUrl={callbackUrl}
-              disabled={!emailConfigured}
+              emailConfigured={emailConfigured}
+              googleConfigured={googleConfigured}
+              demoEnabled={demoEnabled}
             />
-            <div className="relative py-1">
-              <Separator />
-              <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-card px-3 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                {t("or continue with")}
-              </span>
-            </div>
-            <form action={signInWithGoogle}>
-              <input type="hidden" name="callbackUrl" value={callbackUrl} />
-              <Button
-                type="submit"
-                variant="outline"
-                className="h-11 w-full bg-background/50"
-                disabled={!googleConfigured}
-              >
-                <GoogleMark className="size-4" />
-                {t("Continue with Google")}
-              </Button>
-            </form>
-            {demoEnabled ? (
-              <form action={signInToDemo}>
-                <input type="hidden" name="callbackUrl" value={callbackUrl} />
-                <Button
-                  type="submit"
-                  variant="secondary"
-                  className="h-11 w-full"
-                >
-                  {t("Explore the demo account")}
-                </Button>
-              </form>
-            ) : null}
             <p className="text-center text-[11px] leading-5 text-muted-foreground">
               {t(
-                "Email links are single-use. Google shares only your verified email, name, and profile image—never Gmail or Drive access.",
+                "Email links are single-use. Passwords are protected with a memory-hard hash. Google never grants HODL access to Gmail or Drive.",
               )}
             </p>
             {!emailConfigured && (
