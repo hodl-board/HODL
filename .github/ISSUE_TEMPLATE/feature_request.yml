@@ -1,0 +1,36 @@
+name: Feature request
+description: Propose a focused improvement to HODL
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: HODL is read-only by design. Requests to place trades, transfer funds, or withdraw assets are outside the current project scope.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What user problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior and its security or migration implications.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope check
+      options:
+        - label: This proposal preserves HODL's read-only boundary.
+          required: true
+        - label: I have not included credentials or personal financial data.
+          required: true
