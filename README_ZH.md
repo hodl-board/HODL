@@ -1,9 +1,10 @@
 # HODL
 
 [![许可证：AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](./LICENSE)
+[![移动端：Apache 2.0](https://img.shields.io/badge/mobile-Apache--2.0-green.svg)](./mobile/LICENSE)
 [![状态：Alpha](https://img.shields.io/badge/status-alpha-orange.svg)](#项目状态)
 
-[English](./README.md) · [官网](https://hodlboard.com) · [安全政策](./SECURITY.md) · [贡献指南](./CONTRIBUTING.md)
+[English](./README.md) · [官网](https://hodlboard.com) · [安全政策](./SECURITY.md) · [贡献指南](./CONTRIBUTING.md) · [许可范围](./LICENSING.md)
 
 ![HODL——所有投资，一目了然](./public/readme/hodl-overview-zh.png)
 
@@ -112,6 +113,6 @@ npm --prefix mobile run build
 
 ## 许可证与商标
 
-源代码仅采用 [GNU AGPL v3.0](./LICENSE)（`AGPL-3.0-only`）许可。通过网络提供修改版时，必须向其用户提供对应源代码。商业许可可另行协商。
+HODL 服务端、Web 应用、数据库代码和 API 采用 [GNU AGPL v3.0 only](./LICENSE)（`AGPL-3.0-only`）许可。通过网络提供修改版时，必须向其用户提供对应源代码。为适配应用商店分发，[`mobile/`](./mobile) 下的独立客户端单独采用 [Apache License 2.0](./mobile/LICENSE)。准确的适用范围请参阅 [LICENSING.md](./LICENSING.md)。AGPL 覆盖部分的商业许可可另行协商。
 
-HODL 与任何受支持的交易所、券商、Apple 或 Google 均不存在附属或认可关系。第三方名称和商标归其权利人所有。源代码采用 AGPL 许可，并不代表 HODL 名称、美术素材和 Logo 可被用于修改版或托管版的品牌标识。
+软件许可证不授予将 HODL 名称、美术素材、Logo 或 App 图标用作修改版产品或托管服务品牌的权利，详情请参阅 [HODL 商标政策](./TRADEMARKS.md)。HODL 与任何受支持的交易所、券商、Apple 或 Google 均不存在附属或认可关系；第三方名称和商标归其权利人所有。

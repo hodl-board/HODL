@@ -105,6 +105,15 @@ export const zhMessages: Record<string, string> = {
   Portfolio: "投资组合",
   Profile: "个人资料",
   Security: "安全",
+  About: "关于",
+  "Open-source HODL": "HODL 开源项目",
+  "Review the source code, licenses, and ways to contribute.":
+    "查看源代码、许可证与参与贡献的方式。",
+  "The HODL server and web application use AGPL-3.0-only. The standalone mobile client uses Apache-2.0.":
+    "HODL 服务端和 Web 应用采用 AGPL-3.0-only，独立移动客户端采用 Apache-2.0。",
+  "View source code": "查看源代码",
+  "License details": "许可证详情",
+  Contribute: "参与贡献",
   "Portfolio preferences": "显示与计算",
   "Choose how HODL displays and calculates your portfolio.":
     "设置资产的计价货币与显示规则。",

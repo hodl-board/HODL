@@ -1,9 +1,10 @@
 # HODL
 
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](./LICENSE)
+[![Mobile: Apache 2.0](https://img.shields.io/badge/mobile-Apache--2.0-green.svg)](./mobile/LICENSE)
 [![Status: Alpha](https://img.shields.io/badge/status-alpha-orange.svg)](#project-status)
 
-[简体中文](./README_ZH.md) · [Website](https://hodlboard.com) · [Security](./SECURITY.md) · [Contributing](./CONTRIBUTING.md)
+[简体中文](./README_ZH.md) · [Website](https://hodlboard.com) · [Security](./SECURITY.md) · [Contributing](./CONTRIBUTING.md) · [Licensing](./LICENSING.md)
 
 ![HODL — all your investments in one clear view](./public/readme/hodl-overview-en.png)
 
@@ -112,6 +113,6 @@ npm --prefix mobile run build
 
 ## License and trademarks
 
-Source code is licensed under [GNU AGPL v3.0 only](./LICENSE) (`AGPL-3.0-only`). Modified versions offered over a network must provide their corresponding source code to their users. Commercial licensing may be available separately.
+The HODL server, web application, database code, and APIs are licensed under [GNU AGPL v3.0 only](./LICENSE) (`AGPL-3.0-only`). Modified versions offered over a network must provide their corresponding source code to their users. The standalone client under [`mobile/`](./mobile) is licensed separately under [Apache License 2.0](./mobile/LICENSE) for app-store distribution. See [LICENSING.md](./LICENSING.md) for the exact scope. Commercial licenses for the AGPL-covered portions may be available separately.
 
-HODL is not affiliated with or endorsed by any supported exchange, brokerage, Apple, or Google. Third-party names and trademarks belong to their owners. The HODL name, artwork, and logos are not granted for use as branding for modified or hosted versions merely because the source is available under the AGPL.
+Software licenses do not grant rights to use HODL names, artwork, logos, or app icons as branding for modified products or hosted services. See the [HODL trademark policy](./TRADEMARKS.md). HODL is not affiliated with or endorsed by any supported exchange, brokerage, Apple, or Google; third-party names and trademarks belong to their owners.

@@ -43,4 +43,8 @@ Include a reviewed Prisma migration for schema changes. Migrations must preserve
 
 ## Licensing
 
-By submitting a contribution, you agree that it may be distributed under the repository's [GNU AGPL v3.0 license](./LICENSE). You confirm that you have the right to submit the work. Project names, artwork, and logos are not automatically licensed as branding for derivative services.
+Contributions outside `mobile/` may be distributed under the repository's [GNU AGPL v3.0 license](./LICENSE). Contributions under `mobile/` may be distributed under [Apache License 2.0](./mobile/LICENSE). See [LICENSING.md](./LICENSING.md) for the exact scope.
+
+By submitting a contribution, you accept the [HODL Contributor License Agreement](./CLA.md), including its grant allowing the maintainers to distribute contributions under open-source and separate commercial licenses. You retain ownership of your contribution and confirm that you have the right to submit it.
+
+Project names, artwork, logos, and app icons are governed by [TRADEMARKS.md](./TRADEMARKS.md) and are not automatically licensed as branding for derivative products or services.

@@ -4,6 +4,8 @@ This directory contains the standalone React SPA bundled into the native iOS
 application by Capacitor. It does not load the deployed HODL website. All data
 is requested from the versioned `/api/mobile/v1` JSON API.
 
+[Source code](https://github.com/hodl-board/HODL/tree/main/mobile) · [HODL website](https://www.hodlboard.com)
+
 ## Configure
 
 Copy `.env.example` to `.env.local` and set the public HTTPS origin of the HODL
@@ -41,3 +43,12 @@ is kept in memory only.
 Before running the app, apply the repository's Prisma migrations to the server
 database. Xcode also needs a valid development team and a Bundle ID owned by
 that team.
+
+## License
+
+The standalone client in this directory is licensed under the
+[Apache License 2.0](./LICENSE). The HODL server, web application, database
+code, and APIs remain licensed under AGPL-3.0-only; see
+[LICENSING.md](../LICENSING.md). The software licenses do not grant permission
+to use HODL names, logos, or app icons as branding for a modified app or hosted
+service. See [TRADEMARKS.md](../TRADEMARKS.md).

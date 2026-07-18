@@ -21,6 +21,11 @@ Describe the problem and the focused change that solves it.
 - [ ] New environment variables and deployment implications are documented
 - [ ] Schema changes include a migration and recovery notes
 
+## Contribution license
+
+- [ ] I have read and agree to the [HODL Contributor License Agreement](https://github.com/hodl-board/HODL/blob/main/CLA.md)
+- [ ] I have the right to submit this work and have identified any third-party material
+
 ## Screenshots or migration notes
 
 Add sanitized screenshots for UI changes, or describe schema and deployment impact. Remove this section when it is not applicable.

@@ -41,6 +41,7 @@ const zh: Record<string, string> = {
   Intelligence: "舆情",
   Accounts: "账户",
   Settings: "设置",
+  "View source code": "查看源代码",
   Menu: "菜单",
   Close: "关闭",
   "Portfolio overview": "投资组合",

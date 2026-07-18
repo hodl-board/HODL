@@ -54,6 +54,7 @@ export default async function SettingsPage() {
           <TabsTrigger value="portfolio">{t("Portfolio")}</TabsTrigger>
           <TabsTrigger value="profile">{t("Profile")}</TabsTrigger>
           <TabsTrigger value="security">{t("Security")}</TabsTrigger>
+          <TabsTrigger value="about">{t("About")}</TabsTrigger>
         </TabsList>
         <TabsContent value="portfolio">
           <Card className="mt-4 border-0 bg-card/75 shadow-none">
@@ -131,6 +132,49 @@ export default async function SettingsPage() {
                   "Broker secrets use AES-256-GCM authenticated encryption. They are only decrypted inside server-side adapter calls.",
                 )}
               </p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="about">
+          <Card className="mt-4 border-0 bg-card/75 shadow-none">
+            <CardHeader>
+              <CardTitle>{t("Open-source HODL")}</CardTitle>
+              <CardDescription>
+                {t("Review the source code, licenses, and ways to contribute.")}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                {t(
+                  "The HODL server and web application use AGPL-3.0-only. The standalone mobile client uses Apache-2.0.",
+                )}
+              </p>
+              <div className="flex flex-wrap gap-3 text-sm font-medium">
+                <a
+                  href="https://github.com/hodl-board/HODL"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary underline-offset-4 hover:underline"
+                >
+                  {t("View source code")}
+                </a>
+                <a
+                  href="https://github.com/hodl-board/HODL/blob/main/LICENSING.md"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary underline-offset-4 hover:underline"
+                >
+                  {t("License details")}
+                </a>
+                <a
+                  href="https://github.com/hodl-board/HODL/blob/main/CONTRIBUTING.md"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary underline-offset-4 hover:underline"
+                >
+                  {t("Contribute")}
+                </a>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

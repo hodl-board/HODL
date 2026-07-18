@@ -2292,6 +2292,18 @@ export function SettingsScreen({
       <button className="logout-button" onClick={onLogout}>
         {t("Sign out")}
       </button>
+      <button
+        type="button"
+        className="legal-source-link"
+        onClick={() =>
+          void Browser.open({
+            url: "https://github.com/hodl-board/HODL",
+            presentationStyle: "popover",
+          })
+        }
+      >
+        {t("View source code")} <ExternalLink size={11} />
+      </button>
       <p className="legal-copy">
         {t(
           "HODL provides portfolio analytics, does not execute trades, and is not investment advice.",
