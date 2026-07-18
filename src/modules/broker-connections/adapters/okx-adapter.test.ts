@@ -34,16 +34,14 @@ function fakeClient(): OkxDataClient {
       { ccy: "BTC", bal: "0.1", frozenBal: "0", availBal: "0.1" },
       { ccy: "USDT", bal: "100", frozenBal: "0", availBal: "100" },
     ]),
-    getSpotTickers: vi
-      .fn()
-      .mockResolvedValue([
-        {
-          instId: "BTC-USDT",
-          last: "50000",
-          open24h: "49000",
-          ts: "1700000000000",
-        },
-      ]),
+    getSpotTickers: vi.fn().mockResolvedValue([
+      {
+        instId: "BTC-USDT",
+        last: "50000",
+        open24h: "49000",
+        ts: "1700000000000",
+      },
+    ]),
     getFills: vi.fn().mockResolvedValue([
       {
         instId: "BTC-USDT",

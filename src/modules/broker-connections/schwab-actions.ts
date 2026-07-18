@@ -13,7 +13,7 @@ import {
 export async function startSchwabOAuth(): Promise<void> {
   await requireCurrentUserId();
   if (!isSchwabOAuthConfigured()) {
-    redirect("/connections?schwab=configuration");
+    redirect("/accounts?schwab=configuration");
   }
 
   const config = getSchwabOAuthConfig();

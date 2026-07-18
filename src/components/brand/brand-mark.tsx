@@ -11,7 +11,7 @@ export function BrandMark({
   return (
     <div className={cn("flex items-center gap-2.5", className)}>
       <Image
-        src="/hodl-logo.png"
+        src="/hodl-logo-black-v2.png"
         alt={compact ? "HODL" : ""}
         width={512}
         height={512}

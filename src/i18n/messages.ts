@@ -9,6 +9,7 @@ export const zhMessages: Record<string, string> = {
   Overview: "概览",
   Holdings: "持仓",
   Transactions: "交易记录",
+  Intelligence: "市场舆情",
   Accounts: "账户",
   Connections: "连接",
   Settings: "设置",
@@ -131,6 +132,8 @@ export const zhMessages: Record<string, string> = {
     "汇总查看所有账户中的持仓。",
   "Export coming soon": "导出功能即将推出",
   "Balances and positions grouped by account.": "按账户查看余额和持仓。",
+  "Balances, account connections, and synchronization in one view.":
+    "在一个页面查看余额、账户连接和同步状态。",
   "Included in portfolio total": "已计入总资产",
   "Live overview": "实时数据",
   "No live connection": "尚未连接数据源",

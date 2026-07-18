@@ -2,7 +2,6 @@
 
 import { redirect } from "next/navigation";
 import { AuthError } from "next-auth";
-import { Prisma } from "@prisma/client";
 import { signIn, signOut } from "@/auth";
 import { getDb } from "@/lib/db";
 import type { EmailSignInActionState } from "@/modules/auth/email-sign-in-action-state";
@@ -12,12 +11,12 @@ import { safeMfaCallback } from "@/modules/auth/services/mfa-callback";
 import { clearMfaSessionVerification } from "@/modules/auth/services/mfa-session";
 import { isGoogleOAuthConfigured } from "@/modules/auth/services/google-oauth";
 import { isDemoAccountEnabled } from "@/modules/auth/services/demo-account";
-import { hashPassword } from "@/modules/auth/services/password-hash";
 import {
   normalizedEmailSchema,
   passwordRegistrationSchema,
   passwordSignInSchema,
 } from "@/modules/auth/services/password-policy";
+import { createPasswordAccount } from "@/modules/auth/services/password-registration";
 import { rememberLoginSessionPreference } from "@/modules/auth/services/login-session-preference";
 
 const emailSchema = normalizedEmailSchema;
@@ -163,82 +162,30 @@ export async function registerWithPassword(
       },
     };
   }
-  if (!isEmailSignInConfigured()) {
-    return {
-      status: "error",
-      message: "Email registration is not configured on this server yet.",
-    };
-  }
-
   const { name, email, password, remember } = parsed.data;
-  let createdUserId: string | null = null;
-  try {
-    const passwordHash = await hashPassword(password);
-    const user = await getDb().user.create({
-      data: { name, email, passwordHash },
-      select: { id: true },
-    });
-    createdUserId = user.id;
-    await getDb().auditLog.create({
-      data: {
-        userId: user.id,
-        action: "USER_REGISTERED",
-        entityType: "User",
-        entityId: user.id,
-        metadata: { source: "password_registration", emailVerified: false },
-      },
-    });
-
-    await rememberLoginSessionPreference(remember);
-    const responseUrl = await signIn("resend", {
-      email,
-      redirect: false,
-      redirectTo: safeMfaCallback(formData.get("callbackUrl")),
-    });
-    const error = new URL(responseUrl).searchParams.get("error");
-    if (error) throw new Error(error);
-
+  await rememberLoginSessionPreference(remember);
+  const result = await createPasswordAccount({
+    name,
+    email,
+    password,
+    callbackUrl: safeMfaCallback(formData.get("callbackUrl")),
+  });
+  if (result.ok) {
     return {
       status: "success",
       message:
         "Account created. Check your email to verify it and finish signing in.",
       fieldErrors: undefined,
     };
-  } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
-      return {
-        status: "error",
-        message:
-          "An account with this email already exists. Sign in instead; existing users can add a password in Settings.",
-      };
-    }
-    if (createdUserId) {
-      try {
-        await getDb().user.deleteMany({
-          where: {
-            id: createdUserId,
-            emailVerified: null,
-            authAccounts: { none: {} },
-            brokerConnections: { none: {} },
-            accounts: { none: {} },
-          },
-        });
-      } catch {
-        // The unverified account remains recoverable through an email sign-in
-        // link if cleanup itself fails.
-      }
-    }
-    console.error("Password registration failed", {
-      error: error instanceof Error ? error.name : "UnknownError",
-    });
-    return {
-      status: "error",
-      message: "Account registration could not be completed. Please try again.",
-    };
   }
+
+  const messages = {
+    not_configured: "Email registration is not configured on this server yet.",
+    email_exists:
+      "An account with this email already exists. Sign in instead; existing users can add a password in Settings.",
+    failed: "Account registration could not be completed. Please try again.",
+  } as const;
+  return { status: "error", message: messages[result.reason] };
 }
 
 export async function signOutCurrentUser(): Promise<void> {

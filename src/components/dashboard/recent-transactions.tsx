@@ -8,6 +8,7 @@ import {
   MoreHorizontal,
 } from "lucide-react";
 import { formatCurrency, formatQuantity } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { PortfolioTransaction } from "@/modules/portfolio/types";
 import { useI18n } from "@/i18n/context";
 
@@ -20,6 +21,17 @@ const typeIcons = {
   "Staking reward": Coins,
   Other: MoreHorizontal,
 };
+
+const incomingTypes = new Set<PortfolioTransaction["type"]>([
+  "Buy",
+  "Deposit",
+  "Dividend",
+  "Staking reward",
+]);
+const outgoingTypes = new Set<PortfolioTransaction["type"]>([
+  "Sell",
+  "Withdrawal",
+]);
 
 export function RecentTransactions({
   transactions,
@@ -38,6 +50,8 @@ export function RecentTransactions({
       )}
       {transactions.map((transaction) => {
         const Icon = typeIcons[transaction.type];
+        const incoming = incomingTypes.has(transaction.type);
+        const outgoing = outgoingTypes.has(transaction.type);
         const isAssetTransfer =
           (transaction.type === "Deposit" ||
             transaction.type === "Withdrawal") &&
@@ -49,7 +63,19 @@ export function RecentTransactions({
             key={transaction.id}
             className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
           >
-            <span className="grid size-8 place-items-center rounded-lg bg-muted text-muted-foreground">
+            <span
+              className={cn(
+                "grid size-8 place-items-center rounded-lg border",
+                incoming &&
+                  "border-emerald-500/15 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+                outgoing &&
+                  "border-rose-500/15 bg-rose-500/10 text-rose-600 dark:text-rose-400",
+                !incoming &&
+                  !outgoing &&
+                  "border-border/60 bg-muted text-muted-foreground",
+              )}
+              aria-hidden="true"
+            >
               <Icon className="size-3.5" />
             </span>
             <div className="min-w-0 flex-1">

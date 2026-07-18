@@ -4,6 +4,8 @@ HODL is a self-hosted personal investment portfolio dashboard that unifies Binan
 
 This repository contains a runnable application foundation: a database-backed dashboard, a normalized PostgreSQL schema, password, passwordless email-link, and Google sign-in, real read-only Binance, OKX, and Coinbase integrations, Schwab and Firstrade CSV imports, live market prices, financial calculation services, Docker deployment files, and unit tests.
 
+The `mobile/` directory contains a standalone React + Capacitor iOS client. Its SPA is bundled into the app and calls the versioned `/api/mobile/v1` JSON API; it does not load the deployed website inside a WebView. Mobile authentication uses short-lived access tokens, rotating refresh tokens, revocable device sessions, TOTP MFA, and iOS Keychain storage.
+
 ## What is included
 
 - Next.js 16 App Router, React 19, strict TypeScript, Tailwind CSS 4, and shadcn/ui

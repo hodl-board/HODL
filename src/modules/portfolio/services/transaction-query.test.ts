@@ -3,6 +3,7 @@ import {
   parseTransactionBroker,
   parseTransactionPage,
   parseTransactionSearch,
+  parseTransactionSort,
   parseTransactionType,
 } from "@/modules/portfolio/services/transaction-query";
 
@@ -24,5 +25,11 @@ describe("transaction query parsing", () => {
   it("normalizes and limits search text", () => {
     expect(parseTransactionSearch("  QQQM  ")).toBe("QQQM");
     expect(parseTransactionSearch("a".repeat(120))).toHaveLength(100);
+  });
+
+  it("accepts supported sorting and falls back to newest first", () => {
+    expect(parseTransactionSort("amount-desc")).toBe("amount-desc");
+    expect(parseTransactionSort("date-asc")).toBe("date-asc");
+    expect(parseTransactionSort("unknown")).toBe("date-desc");
   });
 });

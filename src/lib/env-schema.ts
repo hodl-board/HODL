@@ -27,6 +27,9 @@ export const serverEnvSchema = z.object({
   AUTH_URL: z.string().url().optional(),
   AUTH_GOOGLE_ID: z.string().min(1).optional(),
   AUTH_GOOGLE_SECRET: z.string().min(1).optional(),
+  GOOGLE_IOS_CLIENT_ID: z.string().min(1).optional(),
+  APPLE_SIGN_IN_ENABLED: z.enum(["true", "false"]).default("true"),
+  APPLE_CLIENT_ID: z.string().min(1).default("com.hodlboard.app"),
   ADMIN_EMAILS: optionalEnvValue(z.string().min(3)),
   ENCRYPTION_KEY: encryptionKeySchema,
   BINANCE_API_BASE_URL: z.string().url().default("https://api.binance.com"),
@@ -37,9 +40,12 @@ export const serverEnvSchema = z.object({
   SCHWAB_CALLBACK_URL: z.string().url().optional(),
   FINNHUB_API_KEY: z.string().min(1).optional(),
   FINNHUB_API_BASE_URL: z.string().url().default("https://finnhub.io/api/v1"),
+  MARKETAUX_API_TOKEN: optionalEnvValue(z.string().min(1)),
+  MARKETAUX_API_BASE_URL: z.string().url().default("https://api.marketaux.com"),
   RESEND_API_KEY: optionalEnvValue(z.string().startsWith("re_")),
   RESEND_FROM_EMAIL: optionalEnvValue(z.string().min(3)),
   RESEND_REPLY_TO_EMAIL: optionalEnvValue(z.string().email()),
+  MOBILE_ALLOWED_ORIGINS: optionalEnvValue(z.string().min(1)),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

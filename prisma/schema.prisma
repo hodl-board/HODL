@@ -84,6 +84,7 @@ model User {
   mfaLockedUntil            DateTime?
   authAccounts              Account[]
   authSessions              Session[]
+  mobileSessions            MobileSession[]
   mfaRecoveryCodes          MfaRecoveryCode[]
   brokerConnections         BrokerConnection[]
   accounts                  InvestmentAccount[]
@@ -93,6 +94,23 @@ model User {
   apiRequestLogs            ApiRequestLog[]
   createdAt                 DateTime            @default(now())
   updatedAt                 DateTime            @updatedAt
+}
+
+model MobileSession {
+  id               String    @id @default(cuid())
+  userId           String
+  refreshTokenHash String    @unique
+  deviceName       String?
+  platform         String    @default("ios")
+  expiresAt        DateTime
+  lastUsedAt       DateTime  @default(now())
+  revokedAt        DateTime?
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
 }
 
 model MfaRecoveryCode {
@@ -313,6 +331,43 @@ model MarketSyncState {
   lastError       String?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
+}
+
+model MarketNewsArticle {
+  id                 String             @id @default(cuid())
+  provider           String
+  externalId         String
+  title              String
+  summary            String             @db.Text
+  url                String             @db.Text
+  source             String
+  publishedAt        DateTime
+  similarSourceCount Int                @default(0)
+  entities           MarketNewsEntity[]
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@unique([provider, externalId])
+  @@index([publishedAt])
+}
+
+model MarketNewsEntity {
+  id             String            @id @default(cuid())
+  articleId      String
+  symbol         String
+  providerSymbol String
+  name           String
+  assetType      AssetType
+  industry       String?
+  sentimentScore Float             @default(0)
+  matchScore     Float             @default(0)
+  article        MarketNewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@unique([articleId, providerSymbol])
+  @@index([symbol])
+  @@index([assetType])
 }
 
 model CurrencyRate {

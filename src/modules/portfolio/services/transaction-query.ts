@@ -7,6 +7,8 @@ export const TRANSACTION_PAGE_SIZE = 20;
 
 export type TransactionBrokerFilter = BrokerName | "all";
 export type TransactionTypeFilter = PortfolioTransaction["type"] | "all";
+export type TransactionSort =
+  "date-desc" | "date-asc" | "amount-desc" | "amount-asc";
 
 const BROKERS = new Set<BrokerName>([
   "Binance",
@@ -49,4 +51,12 @@ export function parseTransactionType(value: unknown): TransactionTypeFilter {
     TRANSACTION_TYPES.has(value as PortfolioTransaction["type"])
     ? (value as PortfolioTransaction["type"])
     : "all";
+}
+
+export function parseTransactionSort(value: unknown): TransactionSort {
+  return value === "date-asc" ||
+    value === "amount-desc" ||
+    value === "amount-asc"
+    ? value
+    : "date-desc";
 }

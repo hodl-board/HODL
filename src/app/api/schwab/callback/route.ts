@@ -9,7 +9,7 @@ import { getSchwabOAuthConfig } from "@/modules/broker-connections/services/schw
 
 function redirectToConnections(request: NextRequest, status: string) {
   return NextResponse.redirect(
-    new URL(`/connections?schwab=${encodeURIComponent(status)}`, request.url),
+    new URL(`/accounts?schwab=${encodeURIComponent(status)}`, request.url),
   );
 }
 
@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.redirect(
-      new URL("/login?callbackUrl=/connections", request.url),
+      new URL("/login?callbackUrl=/accounts", request.url),
     );
   }
 

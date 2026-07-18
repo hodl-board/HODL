@@ -4,6 +4,8 @@ HODL 是一个可自行部署的个人投资组合管理面板，用于统一查
 
 本仓库包含可运行的应用：数据库驱动的投资组合仪表盘、标准化 PostgreSQL 数据结构、密码、邮箱免密链接与 Google 登录、真实只读 Binance、OKX 和 Coinbase 接口、Schwab 与 Firstrade CSV 导入、实时行情、财务计算服务、Docker 部署配置和单元测试。
 
+仓库的 `mobile/` 目录还包含独立的 React + Capacitor iOS 客户端。移动端把本地 SPA 打包进应用，通过版本化的 `/api/mobile/v1` JSON API 复用本项目的数据库、投资组合计算和券商服务；它不会在 WebView 中直接加载线上网站。移动端采用短期 Access Token、可轮换 Refresh Token、可撤销设备会话和 TOTP MFA，iOS Refresh Token 保存在 Keychain 中。
+
 英文文档请参阅 [README.md](./README.md)。
 
 ## 已实现内容

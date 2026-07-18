@@ -74,7 +74,7 @@ export default async function DashboardPage() {
             size="sm"
             className="border-border/70 bg-card/50"
           >
-            <Link href="/connections">
+            <Link href="/accounts">
               <RefreshCw className="size-3.5" />
               {t("Manage sync")}
             </Link>
@@ -199,7 +199,7 @@ export default async function DashboardPage() {
                 size="sm"
                 className="text-xs text-muted-foreground"
               >
-                <Link href="/connections">
+                <Link href="/accounts">
                   {t("Manage")} <ArrowUpRight className="size-3" />
                 </Link>
               </Button>

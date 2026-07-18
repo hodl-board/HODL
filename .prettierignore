@@ -4,3 +4,5 @@ coverage
 public
 package-lock.json
 prisma/migrations
+mobile/dist
+mobile/ios

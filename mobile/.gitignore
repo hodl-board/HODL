@@ -1,0 +1,10 @@
+node_modules
+dist
+.env*
+!.env.example
+!.env.production
+*.tsbuildinfo
+vite.config.js
+vite.config.d.ts
+capacitor.config.js
+capacitor.config.d.ts

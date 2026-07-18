@@ -7,7 +7,7 @@ import {
   Building2,
   CircleDollarSign,
   LayoutDashboard,
-  Link2,
+  Radar,
   Settings,
   ShieldCheck,
   WalletCards,
@@ -19,8 +19,8 @@ export const navItems = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/holdings", label: "Holdings", icon: WalletCards },
   { href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
+  { href: "/sentiment", label: "Intelligence", icon: Radar },
   { href: "/accounts", label: "Accounts", icon: Building2 },
-  { href: "/connections", label: "Connections", icon: Link2 },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

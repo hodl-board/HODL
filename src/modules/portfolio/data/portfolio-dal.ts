@@ -24,6 +24,7 @@ import { buildConsolidatedPortfolioHistory } from "@/modules/portfolio/services/
 import {
   TRANSACTION_PAGE_SIZE,
   type TransactionBrokerFilter,
+  type TransactionSort,
   type TransactionTypeFilter,
 } from "@/modules/portfolio/services/transaction-query";
 
@@ -112,15 +113,24 @@ interface TransactionPageInput {
   search: string;
   broker: TransactionBrokerFilter;
   type: TransactionTypeFilter;
+  sort?: TransactionSort;
 }
 
-export async function getTransactionPage({
-  page: requestedPage,
-  search,
-  broker,
-  type,
-}: TransactionPageInput) {
+export async function getTransactionPage({ ...input }: TransactionPageInput) {
   const userId = await requireCurrentUserId();
+  return getTransactionPageForUser(userId, input);
+}
+
+export async function getTransactionPageForUser(
+  userId: string,
+  {
+    page: requestedPage,
+    search,
+    broker,
+    type,
+    sort = "date-desc",
+  }: TransactionPageInput,
+) {
   const db = getDb();
   const where: Prisma.TransactionWhereInput = {
     account: {
@@ -153,13 +163,21 @@ export async function getTransactionPage({
   const totalPages = Math.max(1, Math.ceil(total / TRANSACTION_PAGE_SIZE));
   const page = Math.min(requestedPage, totalPages);
   const baseCurrency = preferences?.baseCurrency ?? "USD";
+  const orderBy: Prisma.TransactionOrderByWithRelationInput[] =
+    sort === "date-asc"
+      ? [{ occurredAt: "asc" }, { id: "asc" }]
+      : sort === "amount-desc"
+        ? [{ grossAmount: "desc" }, { occurredAt: "desc" }, { id: "desc" }]
+        : sort === "amount-asc"
+          ? [{ grossAmount: "asc" }, { occurredAt: "desc" }, { id: "desc" }]
+          : [{ occurredAt: "desc" }, { id: "desc" }];
   const transactions = await db.transaction.findMany({
     where,
     include: {
       asset: true,
       account: { include: { brokerConnection: true } },
     },
-    orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
+    orderBy,
     skip: (page - 1) * TRANSACTION_PAGE_SIZE,
     take: TRANSACTION_PAGE_SIZE,
   });
@@ -210,6 +228,10 @@ function portfolioAssetType(
 
 export async function getPortfolioData() {
   const userId = await requireCurrentUserId();
+  return getPortfolioDataForUser(userId);
+}
+
+export async function getPortfolioDataForUser(userId: string) {
   const db = getDb();
   const [accounts, transactions, connections, snapshots, preferences, rates] =
     await Promise.all([
@@ -459,6 +481,10 @@ export async function getLivePortfolioHoldingPrices() {
 
 export async function getBinanceConnection() {
   const userId = await requireCurrentUserId();
+  return getBinanceConnectionForUser(userId);
+}
+
+export async function getBinanceConnectionForUser(userId: string) {
   const connection = await getDb().brokerConnection.findFirst({
     where: { userId, broker: "BINANCE" },
     orderBy: { createdAt: "desc" },
@@ -489,6 +515,10 @@ export async function getBinanceConnection() {
 
 export async function getOkxConnection() {
   const userId = await requireCurrentUserId();
+  return getOkxConnectionForUser(userId);
+}
+
+export async function getOkxConnectionForUser(userId: string) {
   const connection = await getDb().brokerConnection.findFirst({
     where: { userId, broker: "OKX" },
     orderBy: { createdAt: "desc" },
@@ -518,6 +548,10 @@ export async function getOkxConnection() {
 
 export async function getCoinbaseConnection() {
   const userId = await requireCurrentUserId();
+  return getCoinbaseConnectionForUser(userId);
+}
+
+export async function getCoinbaseConnectionForUser(userId: string) {
   const connection = await getDb().brokerConnection.findFirst({
     where: { userId, broker: "COINBASE" },
     orderBy: { createdAt: "desc" },
@@ -547,6 +581,10 @@ export async function getCoinbaseConnection() {
 
 export async function getSchwabConnection() {
   const userId = await requireCurrentUserId();
+  return getSchwabConnectionForUser(userId);
+}
+
+export async function getSchwabConnectionForUser(userId: string) {
   const db = getDb();
   const [connection, importedFiles] = await Promise.all([
     db.brokerConnection.findUnique({
@@ -617,6 +655,10 @@ export async function getSchwabConnection() {
 
 export async function getFirstradeConnection() {
   const userId = await requireCurrentUserId();
+  return getFirstradeConnectionForUser(userId);
+}
+
+export async function getFirstradeConnectionForUser(userId: string) {
   const db = getDb();
   const [connections, importedFiles] = await Promise.all([
     db.brokerConnection.findMany({
