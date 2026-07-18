@@ -19,10 +19,6 @@ import type {
 } from "@/modules/portfolio/types";
 import { useI18n } from "@/i18n/context";
 
-const chartConfig = {
-  value: { label: "Portfolio value", color: "var(--color-primary)" },
-} satisfies ChartConfig;
-
 type HistoryRange = "1M" | "6M" | "1Y" | "ALL";
 const ranges: HistoryRange[] = ["1M", "6M", "1Y", "ALL"];
 
@@ -85,6 +81,15 @@ export function PerformanceChart({
   const latestValue = visibleData.at(-1)?.value ?? 0;
   const valueChange = latestValue - firstValue;
   const changeRate = firstValue > 0 ? valueChange / firstValue : 0;
+  const trendColor =
+    valueChange > 0
+      ? "var(--trend-positive)"
+      : valueChange < 0
+        ? "var(--trend-negative)"
+        : "var(--trend-neutral)";
+  const chartConfig = {
+    value: { label: "Portfolio value", color: trendColor },
+  } satisfies ChartConfig;
 
   return (
     <div>
@@ -168,7 +173,7 @@ export function PerformanceChart({
             }
           />
           <ChartTooltip
-            cursor={{ stroke: "var(--color-primary)", strokeOpacity: 0.35 }}
+            cursor={{ stroke: "var(--color-value)", strokeOpacity: 0.35 }}
             content={
               <ChartTooltipContent
                 indicator="line"
@@ -191,7 +196,7 @@ export function PerformanceChart({
             fill="url(#portfolio-fill)"
             activeDot={{
               r: 4,
-              fill: "var(--color-primary)",
+              fill: "var(--color-value)",
               stroke: "var(--color-card)",
               strokeWidth: 2,
             }}

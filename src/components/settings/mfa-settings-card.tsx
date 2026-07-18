@@ -59,7 +59,7 @@ function RecoveryCodes({ state }: { state: MfaSetupActionState }) {
   const codes = state.recoveryCodes ?? [];
   const { t } = useI18n();
   return (
-    <div className="space-y-4 rounded-xl border border-emerald-400/20 bg-emerald-400/6 p-4">
+    <div className="space-y-4 rounded-xl border border-border bg-card p-4 dark:border-emerald-400/20 dark:bg-emerald-400/6">
       <div className="flex items-start gap-3">
         <ShieldCheck className="mt-0.5 size-5 text-emerald-700 dark:text-emerald-300" />
         <div>

@@ -19,14 +19,44 @@ export function MetricCard({
   featured?: boolean;
 }) {
   const positive = !change?.startsWith("-");
+  const changeContent =
+    change || helper ? (
+      <div
+        className={cn(
+          "flex items-center gap-1 text-[11px] text-muted-foreground",
+          featured && "text-primary-foreground/75",
+        )}
+      >
+        {change && (
+          <span
+            className={cn(
+              "inline-flex items-center font-medium",
+              !featured &&
+                (positive
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-rose-600 dark:text-rose-400"),
+            )}
+          >
+            {positive ? (
+              <ArrowUpRight className="size-3" />
+            ) : (
+              <ArrowDownRight className="size-3" />
+            )}
+            {change}
+          </span>
+        )}
+        {helper && <span>{helper}</span>}
+      </div>
+    ) : null;
   return (
     <Card
       className={cn(
         "relative min-h-36 border-0 bg-card/75 shadow-none",
-        featured && "bg-primary text-primary-foreground ring-primary/30",
+        featured &&
+          "[--primary:oklch(0.54_0.11_155)] [--primary-foreground:oklch(0.99_0_0)] bg-primary text-primary-foreground ring-primary/30 dark:[--primary:oklch(0.75_0.19_155)] dark:[--primary-foreground:oklch(0.13_0.025_160)]",
       )}
     >
-      <CardContent className="flex h-full flex-col justify-between">
+      <CardContent className="flex flex-1 flex-col justify-between">
         <div className="flex items-center justify-between">
           <p
             className={cn(
@@ -49,32 +79,7 @@ export function MetricCard({
           <p className="font-mono text-2xl font-semibold tracking-tight tabular-nums xl:text-[1.7rem]">
             {value}
           </p>
-          <div
-            className={cn(
-              "mt-2 flex items-center gap-1 text-[11px] text-muted-foreground",
-              featured && "text-primary-foreground/75",
-            )}
-          >
-            {change && (
-              <span
-                className={cn(
-                  "inline-flex items-center font-medium",
-                  !featured &&
-                    (positive
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : "text-rose-600 dark:text-rose-400"),
-                )}
-              >
-                {positive ? (
-                  <ArrowUpRight className="size-3" />
-                ) : (
-                  <ArrowDownRight className="size-3" />
-                )}
-                {change}
-              </span>
-            )}
-            {helper && <span>{helper}</span>}
-          </div>
+          {changeContent ? <div className="mt-2">{changeContent}</div> : null}
         </div>
       </CardContent>
     </Card>

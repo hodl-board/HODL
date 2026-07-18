@@ -129,8 +129,8 @@ export function SentimentDashboard({
       </header>
 
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(290px,.65fr)]">
-        <div className="relative overflow-hidden rounded-2xl bg-[#102019] p-5 text-white ring-1 ring-white/8 sm:p-6 dark:bg-[#14251e]">
-          <div className="absolute -right-20 -top-24 size-72 rounded-full bg-emerald-300/10 blur-3xl" />
+        <div className="relative overflow-hidden rounded-2xl bg-[#171719] p-5 text-white ring-1 ring-black/10 sm:p-6 dark:bg-[#14251e] dark:ring-white/8">
+          <div className="absolute -right-20 -top-24 size-72 rounded-full bg-white/5 blur-3xl dark:bg-emerald-300/10" />
           <div className="relative grid gap-7 sm:grid-cols-[auto_1fr] sm:items-center">
             <div
               className="grid size-28 place-items-center rounded-full p-2"
@@ -138,7 +138,7 @@ export function SentimentDashboard({
                 background: `conic-gradient(#69d693 0 ${marketScore}%, rgba(255,255,255,.08) ${marketScore}% 100%)`,
               }}
             >
-              <div className="grid size-full place-items-center rounded-full bg-[#102019] text-center dark:bg-[#14251e]">
+              <div className="grid size-full place-items-center rounded-full bg-[#171719] text-center dark:bg-[#14251e]">
                 <div>
                   <strong className="block text-3xl font-semibold tracking-tight">
                     {marketScore}
