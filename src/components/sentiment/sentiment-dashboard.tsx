@@ -129,34 +129,34 @@ export function SentimentDashboard({
       </header>
 
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(290px,.65fr)]">
-        <div className="relative overflow-hidden rounded-2xl bg-[#171719] p-5 text-white ring-1 ring-black/10 sm:p-6 dark:bg-[#14251e] dark:ring-white/8">
-          <div className="absolute -right-20 -top-24 size-72 rounded-full bg-white/5 blur-3xl dark:bg-emerald-300/10" />
+        <div className="relative overflow-hidden rounded-2xl bg-white p-5 text-card-foreground ring-1 ring-emerald-950/10 [--market-track:rgba(23,23,25,.08)] sm:p-6 dark:bg-[#14251e] dark:text-white dark:ring-white/8 dark:[--market-track:rgba(255,255,255,.08)]">
+          <div className="absolute -right-20 -top-24 size-72 rounded-full bg-emerald-300/8 blur-3xl dark:bg-emerald-300/10" />
           <div className="relative grid gap-7 sm:grid-cols-[auto_1fr] sm:items-center">
             <div
               className="grid size-28 place-items-center rounded-full p-2"
               style={{
-                background: `conic-gradient(#69d693 0 ${marketScore}%, rgba(255,255,255,.08) ${marketScore}% 100%)`,
+                background: `conic-gradient(#69d693 0 ${marketScore}%, var(--market-track) ${marketScore}% 100%)`,
               }}
             >
-              <div className="grid size-full place-items-center rounded-full bg-[#171719] text-center dark:bg-[#14251e]">
+              <div className="grid size-full place-items-center rounded-full bg-white text-center dark:bg-[#14251e]">
                 <div>
                   <strong className="block text-3xl font-semibold tracking-tight">
                     {marketScore}
                   </strong>
-                  <span className="text-[10px] uppercase tracking-[.16em] text-white/55">
+                  <span className="text-[10px] uppercase tracking-[.16em] text-muted-foreground dark:text-white/55">
                     {marketLabel}
                   </span>
                 </div>
               </div>
             </div>
             <div>
-              <div className="flex items-center gap-2 text-xs font-medium text-emerald-300">
+              <div className="flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
                 <Sparkles className="size-3.5" /> Market pulse
               </div>
               <h2 className="mt-2 max-w-xl text-xl font-medium leading-snug sm:text-2xl">
                 {snapshot.summary}
               </h2>
-              <p className="mt-2 max-w-2xl text-xs leading-relaxed text-white/55">
+              <p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted-foreground dark:text-white/55">
                 {snapshot.totalReports} recent reports collapsed into{" "}
                 {intelligenceItems.length} distinct events.{" "}
                 {snapshot.portfolioLinks} are directly related to your tracked
@@ -164,24 +164,30 @@ export function SentimentDashboard({
               </p>
             </div>
           </div>
-          <div className="relative mt-5 grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 pt-4">
+          <div className="relative mt-5 grid grid-cols-3 divide-x divide-foreground/10 border-t border-foreground/10 pt-4 dark:divide-white/10 dark:border-white/10">
             <div>
               <span className="block text-lg font-semibold">
                 {intelligenceItems.length}
               </span>
-              <span className="text-[10px] text-white/45">New events</span>
+              <span className="text-[10px] text-muted-foreground dark:text-white/45">
+                New events
+              </span>
             </div>
             <div className="pl-4">
-              <span className="block text-lg font-semibold text-rose-300">
+              <span className="block text-lg font-semibold text-rose-600 dark:text-rose-300">
                 {snapshot.attentionCount}
               </span>
-              <span className="text-[10px] text-white/45">Need attention</span>
+              <span className="text-[10px] text-muted-foreground dark:text-white/45">
+                Need attention
+              </span>
             </div>
             <div className="pl-4">
               <span className="block text-lg font-semibold">
                 {snapshot.portfolioLinks}
               </span>
-              <span className="text-[10px] text-white/45">Portfolio links</span>
+              <span className="text-[10px] text-muted-foreground dark:text-white/45">
+                Portfolio links
+              </span>
             </div>
           </div>
         </div>

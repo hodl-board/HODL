@@ -53,7 +53,7 @@ export function MetricCard({
       className={cn(
         "relative min-h-36 border-0 bg-card/75 shadow-none",
         featured &&
-          "[--primary:oklch(0.54_0.11_155)] [--primary-foreground:oklch(0.99_0_0)] bg-primary text-primary-foreground ring-primary/30 dark:[--primary:oklch(0.75_0.19_155)] dark:[--primary-foreground:oklch(0.13_0.025_160)]",
+          "[--primary:oklch(0.75_0.19_155)] [--primary-foreground:oklch(0.13_0.025_160)] bg-primary text-primary-foreground ring-primary/30",
       )}
     >
       <CardContent className="flex flex-1 flex-col justify-between">

@@ -29,7 +29,10 @@ export function MobileNavigation({ isAdmin }: { isAdmin: boolean }) {
         <span className="sr-only">{t("Open navigation")}</span>
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="w-72 border-border bg-sidebar p-5">
+        <SheetContent
+          side="left"
+          className="w-72 border-border bg-sidebar p-5"
+        >
           <SheetHeader className="p-0 text-left">
             <SheetTitle>
               <BrandMark />
